@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Czas pracy</title>
+<meta name="theme-color" content="#14363a">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Czas pracy">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#edf1f0;--card:#fff;--ink:#15282a;--mut:#5b6e70;--line:#d5dedd;--pri:#14595f;--prit:#fff;--norm:#4d9298;--ot:#d4570f;--rest:#e3eae9;--abs:#6b5bb0;--warn:#fff1dc;--warnt:#7a3d00;--bad:#b3261e;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1b1c;--card:#182829;--ink:#e6efee;--mut:#9bb0b1;--line:#2b3f40;--pri:#7fcbd1;--prit:#08282b;--norm:#4f9fa6;--ot:#ff8a45;--rest:#142223;--abs:#a99bea;--warn:#3d2a12;--warnt:#ffd9a8;--bad:#ff9a92;color-scheme:dark}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+main,header>div{max-width:640px;margin:auto;padding:0 16px}
+header{background:#14363a;color:#fff;padding:calc(10px + env(safe-area-inset-top)) 0 10px;position:sticky;top:0;z-index:5}
+header>div{display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:19px;margin:0;font-weight:650}header button{background:none;border:0;color:#fff;width:48px;height:44px;font-size:24px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ot);outline-offset:1px}
+.num{font-variant-numeric:tabular-nums}
+h2{font-size:17px;margin:24px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.stats div{font-size:13px;color:var(--mut)}.stats b{display:block;font-size:23px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}.stats .o b{color:var(--ot)}
+.btn{border:1px solid var(--pri);background:none;color:var(--pri);border-radius:8px;min-height:46px;padding:8px 16px;font-weight:600}
+.btn.p{background:var(--pri);color:var(--prit)}.btn.d{border-color:var(--bad);color:var(--bad)}.w{width:100%}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>.g{flex:1}
+.note{background:var(--warn);color:var(--warnt);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14.5px}
+.mut{color:var(--mut);font-size:14px}
+.day{display:grid;grid-template-columns:46px 1fr 56px;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:0;border-bottom:1px solid var(--line);padding:7px 10px;min-height:52px}
+.day.x{background:var(--rest)}.day.t{box-shadow:inset 4px 0 var(--ot)}
+.day .dn{line-height:1.1}.day .dn b{font-size:18px;display:block}.day .dn small{color:var(--mut)}
+.day .h{text-align:right;font-weight:600}.day .h small{display:block;color:var(--ot);font-weight:600}
+.lab{font-size:13px;color:var(--mut);display:block}.lab.a{color:var(--abs);font-weight:600}.lab.e{color:var(--bad);font-weight:600}
+.bar{display:block;position:relative;height:12px;background:linear-gradient(90deg,var(--line) 1px,transparent 1px) 0/25% 100%,var(--bg);border-radius:3px;overflow:hidden;margin-top:3px}
+.bar i{position:absolute;top:0;bottom:0;background:var(--norm)}.bar i.o{background:var(--ot)}
+.list{border:1px solid var(--line);border-radius:10px;overflow:hidden}
+table{width:100%;border-collapse:collapse}td{padding:6px 0;vertical-align:top;border-bottom:1px solid var(--line)}td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:10px}tr:last-child td{border:0}tr.s td{font-weight:700}
+td small{color:var(--mut);display:block}
+.big{font-size:32px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+label.f{display:block;margin:12px 0;font-size:14.5px}label.f>span{display:block;margin-bottom:4px}label.f small{color:var(--mut);display:block;margin-top:3px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--mut);border-radius:8px;padding:9px 11px;min-height:46px}
+textarea{min-height:130px}input[type=checkbox]{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--pri)}
+label.c{display:flex;gap:10px;align-items:flex-start;margin:12px 0;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;max-width:160px;border:0;background:none;min-height:60px;font-size:14px;color:var(--mut);border-top:3px solid transparent}nav button[aria-current=page]{color:var(--pri);border-color:var(--pri);font-weight:700}
+dialog{border:0;border-radius:14px 14px 0 0;background:var(--card);color:var(--ink);width:100%;max-width:640px;margin:auto auto 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 4px}
+details summary{padding:10px 0;font-weight:600;cursor:pointer}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(74px + env(safe-area-inset-bottom));margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:8px;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+.iv{display:grid;grid-template-columns:1fr 1fr 46px;gap:8px;margin:8px 0}.iv button{border:0;background:none;font-size:20px;color:var(--bad)}
+</style></head><body>
+<header><div><button id="prev" aria-label="Poprzedni miesiąc">‹</button><h1 id="ttl"></h1><button id="next" aria-label="Następny miesiąc">›</button></div></header>
+<main id="v"></main>
+<nav id="nav"><button data-t="m">Miesiąc</button><button data-t="p">Wypłata</button><button data-t="i">Import</button><button data-t="u">Ustawienia</button></nav>
+<dialog id="dlg"></dialog><div id="toast" role="status"></div>
+<script>/* Silnik: kalendarz PL, czas pracy, płace, import. Bez zależności. */
+const Core = (() => {
+  const p2 = n => String(n).padStart(2, '0');
+  const iso = (y, m, d) => `${y}-${p2(m)}-${p2(d)}`;
+  const dim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const dow = s => new Date(s + 'T00:00:00Z').getUTCDay();
+  const addD = (s, n) => new Date(Date.parse(s + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const r2 = x => Math.round((x + Number.EPSILON * Math.sign(x)) * 100 + 1e-7) / 100;
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+
+  /* ---------- święta ---------- */
+  const hc = {};
+  function holidays(y) {
+    if (hc[y]) return hc[y];
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = b >> 2, e = b % 4, f = Math.floor((b + 8) / 25),
+      g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4,
+      l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+      mo = Math.floor((h + l - 7 * m + 114) / 31), da = (h + l - 7 * m + 114) % 31 + 1;
+    const E = iso(y, mo, da), o = {};
+    o[iso(y, 1, 1)] = 'Nowy Rok'; o[iso(y, 1, 6)] = 'Trzech Króli'; o[E] = 'Wielkanoc';
+    o[addD(E, 1)] = 'Poniedziałek Wielkanocny'; o[iso(y, 5, 1)] = 'Święto Pracy'; o[iso(y, 5, 3)] = 'Święto Konstytucji 3 Maja';
+    o[addD(E, 49)] = 'Zielone Świątki'; o[addD(E, 60)] = 'Boże Ciało'; o[iso(y, 8, 15)] = 'Wniebowzięcie NMP';
+    o[iso(y, 11, 1)] = 'Wszystkich Świętych'; o[iso(y, 11, 11)] = 'Święto Niepodległości';
+    if (y >= 2025) o[iso(y, 12, 24)] = 'Wigilia';
+    o[iso(y, 12, 25)] = 'Boże Narodzenie'; o[iso(y, 12, 26)] = 'Drugi dzień świąt';
+    return hc[y] = o;
+  }
+  const kind = s => holidays(+s.slice(0, 4))[s] ? 'hol' : dow(s) === 0 ? 'sun' : dow(s) === 6 ? 'sat' : 'work';
+  /* art. 130 KP: dni pn–pt minus święta przypadające w innym dniu niż niedziela */
+  function nominal(y, m) {
+    let n = 0; const H = holidays(y);
+    for (let d = 1; d <= dim(y, m); d++) { const s = iso(y, m, d), w = dow(s); if (w > 0 && w < 6) n++; if (H[s] && w !== 0) n--; }
+    return n * 8;
+  }
+
+  /* ---------- parametry roczne ---------- */
+  const PAR = { 2025: { min: 4666, lim: 260190 }, 2026: { min: 4806, lim: 282600 }, 2027: { min: 4950, lim: 300990 } };
+  const par = y => PAR[y] || (y > 2027 ? PAR[2027] : PAR[2025]);
+  const parKnown = y => !!PAR[y];
+
+  const ABS = {
+    U: 'Urlop wypoczynkowy', UZ: 'Urlop na żądanie', OK: 'Urlop okolicznościowy', OP: 'Opieka nad dzieckiem (art. 188)',
+    SW: 'Siła wyższa (płatne 50%)', L4: 'Zwolnienie lekarskie (L4)', UB: 'Urlop bezpłatny',
+    OD: 'Odbiór dnia wolnego', WS: 'Wolne za święto w sobotę', IN: 'Inna płatna nieobecność'
+  };
+  const DEF = {
+    pensje: [], kup: 250, pit2: true, ppkE: 0, ppkF: 0, dzielnik: 'nom', dzielnikH: 168,
+    mW: 1.5, mS: 2, mN: 2, zus: 'zdr', zaokr: 0, przerwa: 0, plan: '', nocOd: '22:00', urlop: 26
+  };
+
+  /* ---------- jeden dzień ---------- */
+  function day(s, e, st) {
+    const k0 = kind(s), r = { kind: k0, worked: 0, wd: 0, sat: 0, sun: 0, s50: 0, s100: 0, night: 0, comp: 0, open: false, abs: e && e.abs || '' };
+    if (!e) return r;
+    let f = [];
+    if (e.h > 0) f = new Array(Math.round(e.h * 60)).fill(0);
+    else {
+      const n0 = toMin(st.nocOd || '22:00');
+      (e.in || []).forEach(([a, b], i) => {
+        if (!a || !b) { r.open = true; return; }
+        let A = toMin(a), B = toMin(b);
+        if (i === 0 && st.plan && k0 === 'work') { const P = toMin(st.plan); if (A < P && P - A <= 60) A = P; }
+        if (B <= A && b !== a && toMin(b) <= toMin(a)) B += 1440;
+        for (let t = A; t < B; t++) f.push(((t % 1440) - n0 + 1440) % 1440 < 480 ? 1 : 0);
+      });
+      if (+st.przerwa && f.length > 360) f.splice(240, +st.przerwa);
+    }
+    r.worked = f.length; if (!f.length) return r;
+    r.night = f.reduce((a, b) => a + b, 0);
+    let k = k0; if (k === 'work' && (r.abs === 'OD' || r.abs === 'WS')) k = 'sat';
+    const step = +st.zaokr || 1, cut = a => a.slice(0, Math.floor(a.length / step) * step);
+    if (k === 'work') {
+      const o = cut(f.slice(480)); r.wd = o.length; const n = o.reduce((a, b) => a + b, 0); r.s100 = n; r.s50 = o.length - n;
+    } else {
+      const all = cut(f), a = all.slice(0, 480), b = all.slice(480), first = e.off ? 0 : a.length;
+      if (e.off) r.comp = a.length;
+      const n = b.reduce((x, y) => x + y, 0);
+      if (k === 'sat') { r.sat = first + b.length; r.s100 = first + n; r.s50 = b.length - n; }
+      else { r.sun = first + b.length; r.s100 = first + b.length; }
+    }
+    return r;
+  }
+
+  function month(y, m, days, st) {
+    const t = { nom: nominal(y, m), worked: 0, wd: 0, sat: 0, sun: 0, s50: 0, s100: 0, night: 0, comp: 0, abs: {}, absH: 0, open: [], days: {}, satHol: [] };
+    for (let d = 1; d <= dim(y, m); d++) {
+      const s = iso(y, m, d), e = days[s], r = day(s, e, st); t.days[s] = r;
+      ['worked', 'wd', 'sat', 'sun', 's50', 's100', 'night', 'comp'].forEach(k => t[k] += r[k]);
+      if (r.open) t.open.push(s);
+      if (r.abs && (r.abs === 'L4' || r.kind === 'work')) { t.abs[r.abs] = (t.abs[r.abs] || 0) + 1; if (r.kind === 'work' && r.abs !== 'WS') t.absH += 8; }
+      if (r.kind === 'hol' && dow(s) === 6) t.satHol.push(s);
+    }
+    t.ot = t.wd + t.sat + t.sun; return t;
+  }
+
+  /* ---------- płace ---------- */
+  /* c: {soc: podstawa społecznych, chor: wynagrodzenie chorobowe, zas: zasiłek}, ytd: {soc, inc} */
+  function uop(c, st, y, ytd) {
+    const L = par(y).lim, er = Math.max(0, Math.min(c.soc, L - ytd.soc));
+    const em = r2(er * .0976), re = r2(er * .015), ch = r2(c.soc * .0245), soc = r2(em + re + ch);
+    const zdr = r2((c.soc - soc + c.chor) * .09);
+    const ppk = r2(c.soc * (+st.ppkE || 0) / 100), ppkF = r2(c.soc * (+st.ppkF || 0) / 100);
+    const brutto = r2(c.soc + c.chor + c.zas);
+    const doch = Math.max(0, Math.round(brutto + ppkF - soc - (brutto > 0 ? +st.kup : 0)));
+    const lo = Math.max(0, Math.min(doch, 120000 - ytd.inc)), hi = doch - lo;
+    const pit = Math.max(0, Math.round(lo * .12 + hi * .32 - (st.pit2 ? 300 : 0)));
+    return { brutto, soc, zdr, pit, ppk, doch, netto: r2(brutto - soc - zdr - pit - ppk), er };
+  }
+  const Z = { soc: 0, inc: 0 };
+  function search(net, fn) {
+    if (!(net > 0)) return 0;
+    let a = Math.floor(net * 100), b = a * 3;
+    while (a < b) { const m = (a + b) >> 1; if (fn(m / 100) >= net - .001) b = m; else a = m + 1; }
+    return a / 100;
+  }
+  const grossUop = (net, st, y) => search(net, g => uop({ soc: g, chor: 0, zas: 0 }, st, y, Z).netto);
+  function zlec(g, mode) {
+    const soc = mode === 'pelne' ? r2(r2(g * .0976) + r2(g * .015) + r2(g * .0245)) : 0, b = r2(g - soc);
+    const zdr = r2(b * .09), kup = r2(b * .2), pit = Math.round(Math.round(b - kup) * .12);
+    return { brutto: g, soc, zdr, pit, netto: r2(b - zdr - pit) };
+  }
+  const grossZl = (net, mode) => search(net, g => zlec(g, mode).netto);
+  const pensja = (st, y, m) => {
+    const k = `${y}-${p2(m)}`; let v = 0;
+    [...st.pensje].sort((a, b) => a.od < b.od ? -1 : 1).forEach(p => { if (p.od <= k) v = +p.netto; });
+    return v;
+  };
+
+  function pay(y, M, days, st) {
+    const A = { ...Z }, B = { ...Z }; let sick = 0, out;
+    for (let m = 1; m <= M; m++) {
+      const net0 = pensja(st, y, m), t = month(y, m, days, st), g = grossUop(net0, st, y), nom = t.nom;
+      /* potrącenia za nieobecności */
+      const l4 = t.abs.L4 || 0, own = Math.max(0, Math.min(l4, 33 - sick)), zas = l4 - own; sick += l4;
+      const dz = g * (1 - .1371) / 30 * .8;
+      const minus = g / 30 * l4 + g / nom * 8 * (t.abs.UB || 0) + g / nom * 4 * (t.abs.SW || 0);
+      const c = { soc: Math.max(0, r2(g - minus)), chor: r2(dz * own), zas: r2(dz * zas) };
+      const base = uop(c, st, y, A); A.soc += c.soc; A.inc += base.doch;
+      /* nadgodziny według ustaleń: od stawki netto */
+      const div = st.dzielnik === 'nom' ? nom : (+st.dzielnikH || 168), sn = net0 / div;
+      const parts = [['Dni robocze', t.wd, +st.mW], ['Soboty', t.sat, +st.mS], ['Niedziele i święta', t.sun, +st.mN]]
+        .map(([n, min, x]) => ({ n, min, x, kw: r2(min / 60 * sn * x) }));
+      const otNet = r2(parts.reduce((a, q) => a + q.kw, 0)), zl = zlec(grossZl(otNet, st.zus), st.zus);
+      /* wariant ustawowy: nadgodziny z umowy o pracę */
+      const sh = g / nom, otG = r2(sh * t.ot / 60 + sh * (.5 * t.s50 + t.s100) / 60), noc = r2(.2 * par(y).min / nom * t.night / 60);
+      const cl = { ...c, soc: r2(c.soc + otG + noc) }, law = uop(cl, st, y, B); B.soc += cl.soc; B.inc += law.doch;
+      out = { t, net0, g, base, sn, div, parts, otNet, zl, razem: r2(base.netto + otNet), law, otG, noc, sh, own, zas };
+    }
+    return out;
+  }
+
+  /* ---------- import ---------- */
+  const MON = ['stycz', 'lut', 'mar', 'kwie', 'maj', 'czerw', 'lip', 'sierp', 'wrze', 'paźdz', 'listop', 'grud'];
+  function takeDates(txt, year) {
+    const out = []; const ok = (y, m, d) => m > 0 && m < 13 && d > 0 && d <= dim(y, m);
+    const rest = txt
+      .replace(/(\d\d:\d\d:\d\d(?:\.\d+)?)(?:[+-]0\d:00|Z)(?!:)/g, '$1')
+      .replace(/(20\d\d)[-./](\d{1,2})[-./](\d{1,2})(?!\d)T?/g, (a, y, m, d, i) => ok(+y, +m, +d) ? (out.push([i, iso(+y, +m, +d)]), ' '.repeat(a.length)) : a)
+      .replace(/(?<!\d)(\d{1,2})[-./](\d{1,2})[-./](20\d\d)/g, (a, d, m, y, i) => ok(+y, +m, +d) ? (out.push([i, iso(+y, +m, +d)]), ' '.repeat(a.length)) : a)
+      .replace(/(?<!\d)(\d{1,2})\s+([a-ząćęłńóśźż]{3,})\.?(?:\s+(20\d\d))?/gi, (a, d, n, y, i) => {
+        const m = MON.findIndex(x => n.toLowerCase().startsWith(x) || (n.length === 3 && x.startsWith(n.toLowerCase()))) + 1; y = +(y || year);
+        return m && ok(y, m, +d) ? (out.push([i, iso(y, m, +d)]), ' '.repeat(a.length)) : a;
+      })
+      .replace(/^(\s*)(\d{1,2})[./](\d{1,2})(?=[\s,;]|$)/, (a, w, d, m) => ok(year, +m, +d) ? (out.push([0, iso(year, +m, +d)]), ' '.repeat(a.length)) : a);
+    return { dates: out.sort((a, b) => a[0] - b[0]).map(x => x[1]), rest };
+  }
+  const takeTimes = s => [...s.matchAll(/(?<![\d:.,])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?![\d:])/g)].map(m => p2(m[1]) + ':' + m[2]);
+  const absKind = s => {
+    s = s.toLowerCase();
+    if (/żądani/.test(s)) return 'UZ'; if (/okoliczno/.test(s)) return 'OK'; if (/bezpłatn/.test(s)) return 'UB';
+    if (/sił[ay] wyższ/.test(s)) return 'SW'; if (/zwolnienie lek|chorob|(^|\W)l4(\W|$)/.test(s)) return 'L4';
+    if (/opiek/.test(s)) return 'OP'; if (/odbiór/.test(s)) return 'OD'; if (/wypoczynk|(^|\W)urlop/.test(s)) return 'U'; return '';
+  };
+  const evKind = s => {
+    s = s.toLowerCase();
+    if (/przerw|służbow|powrót/.test(s)) return 'skip';
+    if (/zakończ|koniec|wyjści|(^|\W)stop/.test(s)) return 'out';
+    if (/rozpocz|początek|wejści|(^|\W)start/.test(s)) return 'in'; return '';
+  };
+  const BAD = /odrzuc|oczekuj|anulow|wycofan|niezaakcept/i;
+
+  function parse(rows, year) {
+    const days = {}, ev = [], abs = []; let head = null, carry = [], pend = '', lastAbs = null, skipped = 0, breaks = 0;
+    const put = (d, a, b) => { (days[d] = days[d] || { in: [] }).in = days[d].in || []; if (!days[d].in.some(x => x[0] === a && x[1] === b)) days[d].in.push([a, b]); };
+    for (const row of rows) {
+      const cells = row.map(c => String(c == null ? '' : c).trim()), txt = cells.join('  ').trim(); if (!txt) continue;
+      const { dates, rest } = takeDates(txt, year), times = takeTimes(rest);
+      if (!dates.length && !times.length && cells.length > 1) {
+        const h = {};
+        cells.forEach((c, i) => {
+          c = c.toLowerCase(); if (!c) return;
+          if (/^(data|dzień)/.test(c) && h.d == null) h.d = i;
+          else if (/wejści|rozpocz|początek|start|^od$/.test(c)) { if (h.i == null) h.i = i; }
+          else if (/wyjści|zakończ|koniec|stop|^do$/.test(c)) h.o = i;
+          else if (/przepracowan|czas pracy|^godziny|liczba godzin|^ilość godzin|^suma/.test(c) && h.h == null) h.h = i;
+        });
+        if ((h.i != null && h.o != null) || (h.d != null && h.h != null)) { head = h; continue; }
+      }
+      const ak = absKind(txt);
+      if (BAD.test(txt)) { if (!dates.length && lastAbs) { abs.splice(abs.indexOf(lastAbs), 1); lastAbs = null; } else skipped++; pend = ''; continue; }
+      if (ak && dates.length) { abs.push(lastAbs = { a: dates[0], b: dates[1] || dates[0], k: ak }); carry = []; pend = ''; continue; }
+      if (ak && !times.length) {
+        if (carry.length && !carry.used) { abs.push(lastAbs = { a: carry[0], b: carry[1] || carry[0], k: ak }); carry = []; } else pend = ak; continue;
+      }
+      if (pend && dates.length && !times.length) { abs.push(lastAbs = { a: dates[0], b: dates[1] || dates[0], k: pend }); pend = ''; carry = []; continue; }
+      if (dates.length) { carry = dates.slice(); }
+      const D = dates[0] || carry[0]; if (!D) { if (times.length) skipped++; continue; }
+      if (head && head.i != null && dates.length) {
+        const a = takeTimes(takeDates(cells[head.i] || '', year).rest)[0], b = takeTimes(takeDates(cells[head.o] || '', year).rest)[0];
+        if (a || b) { put(D, a || '', b || ''); carry.used = 1; continue; }
+      }
+      if (head && head.i == null && head.h != null && dates.length) {
+        const v = cells[head.h] || '', q = v.match(/^(\d{1,2}):(\d\d)/), h = q ? +q[1] + q[2] / 60 : parseFloat(v.replace(',', '.'));
+        if (h > 0 && h <= 24) { days[D] = { h: Math.round(h * 100) / 100 }; continue; }
+      }
+      if (!times.length) continue; carry.used = 1;
+      const kw = evKind(rest);
+      if (kw === 'skip') { breaks++; continue; }
+      if (times.length === 1) { ev.push({ t: D + ' ' + times[0], k: kw }); continue; }
+      let T = times.slice(); const len = (a, b) => (toMin(b) - toMin(a) + 1440) % 1440;
+      if (T.length > 2) {
+        const n = T.length % 2 ? T.length - 1 : T.length - 2; let s = 0; for (let i = 0; i < n; i += 2) s += len(T[i], T[i + 1]);
+        if (T.length % 2 || Math.abs(s - toMin(T[n])) < 2) T = T.slice(0, T.length % 2 ? n : 2 * Math.floor(n / 2));
+      }
+      for (let i = 0; i + 1 < T.length; i += 2) put(D, T[i], T[i + 1]);
+    }
+    /* łączenie pojedynczych odbić w pary, także przez północ */
+    ev.sort((a, b) => a.t < b.t ? -1 : 1); let op = null;
+    const ms = t => Date.parse(t.replace(' ', 'T') + ':00Z');
+    ev.forEach((e, i) => {
+      if (i && ev[i - 1].t === e.t && ev[i - 1].k === e.k) return;
+      const k = e.k || (op && ms(e.t) - ms(op) < 18 * 36e5 ? 'out' : 'in');
+      if (k === 'in') { if (op) put(op.slice(0, 10), op.slice(11), ''); op = e.t; }
+      else if (op && ms(e.t) - ms(op) < 24 * 36e5) { put(op.slice(0, 10), op.slice(11), e.t.slice(11)); op = null; }
+      else { if (op) put(op.slice(0, 10), op.slice(11), ''); put(e.t.slice(0, 10), '', e.t.slice(11)); op = null; }
+    });
+    if (op) put(op.slice(0, 10), op.slice(11), '');
+    abs.forEach(x => {
+      if (x.b < x.a) [x.a, x.b] = [x.b, x.a];
+      for (let d = x.a, n = 0; d <= x.b && n < 200; d = addD(d, 1), n++) if (x.k === 'L4' || kind(d) === 'work') (days[d] = days[d] || {}).abs = x.k;
+    });
+    Object.values(days).forEach(d => d.in && d.in.sort((a, b) => (a[0] || a[1]) < (b[0] || b[1]) ? -1 : 1));
+    return { days, skipped, breaks };
+  }
+  function textRows(t) {
+    const L = t.replace(/^\ufeff/, '').split(/\r?\n/), c = s => L.slice(0, 20).reduce((a, l) => a + l.split(s).length - 1, 0);
+    const sep = c('\t') ? '\t' : c(';') >= 3 ? ';' : c(',') >= 6 ? ',' : null;
+    if (!sep) return L.map(l => [l]);
+    return L.map(l => { const o = []; let q = false, s = ''; for (const ch of l) { if (ch === '"') q = !q; else if (ch === sep && !q) { o.push(s); s = ''; } else s += ch; } o.push(s); return o; });
+  }
+
+  return { iso, dim, dow, addD, r2, p2, toMin, holidays, kind, nominal, par, parKnown, ABS, DEF, day, month, uop, grossUop, zlec, grossZl, pensja, pay, parse, textRows };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+</script>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)],C=Core,KEY='czas-pracy-v1';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const MN=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'],MG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'],DN=['nd','pn','wt','śr','cz','pt','so'],DL=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
+const zl=x=>(Object.is(C.r2(x),-0)?0:C.r2(x)).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true})+' zł';
+const hm=m=>Math.floor(m/60)+':'+C.p2(Math.round(m%60)),now=()=>{const d=new Date();return{d:C.iso(d.getFullYear(),d.getMonth()+1,d.getDate()),t:C.p2(d.getHours())+':'+C.p2(d.getMinutes())}};
+const clean=o=>{const s={...C.DEF,...(o&&o.st||{})};return{days:o&&o.days||{},st:s,paid:o&&o.paid||{},bak:o&&o.bak||''}};
+let db,storeOK=true;try{db=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){db=clean(null);storeOK=false}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));storeOK=true}catch(e){storeOK=false;toast('Nie udało się zapisać danych w telefonie')}};
+let tab='m',y=+now().d.slice(0,4),m=+now().d.slice(5,7),imp=null,tt;
+const toast=s=>{const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)};
+const mk=()=>`${y}-${C.p2(m)}`;
+const nice=s=>`${+s.slice(8)}.${s.slice(5,7)}`;
+
+function bar(e,r){
+  if(!e||e.h||!e.in||!e.in.length)return'';let left=r.kind==='work'&&r.abs!=='OD'&&r.abs!=='WS'?480:0,o='';
+  const seg=(a,b,c)=>{if(b>1440){seg(a,1440,c);a=0;b-=1440}o+=`<i class="${c}" style="left:${a/14.4}%;width:${(b-a)/14.4}%"></i>`};
+  e.in.forEach(([a,b])=>{if(!a||!b)return;let A=C.toMin(a),B=C.toMin(b);if(B<A)B+=1440;const n=Math.min(left,B-A);if(n>0)seg(A,A+n,'');if(B-A>n)seg(A+n,B,'o');left-=n});
+  return`<span class="bar">${o}</span>`;
+}
+function openShift(){const t=now(),y1=C.addD(t.d,-1);for(const d of[t.d,y1]){const e=db.days[d],l=e&&e.in&&e.in[e.in.length-1];if(l&&l[0]&&!l[1]){const mins=(d===t.d?0:1440)+C.toMin(t.t)-C.toMin(l[0]);if(mins>=0&&mins<=1080)return{d,l,mins}}}return null}
+
+function viewM(){
+  const t=C.month(y,m,db.days,db.st),H=C.holidays(y),td=now().d,op=openShift();
+  const miss=Object.keys(t.days).filter(s=>s<td&&t.days[s].kind==='work'&&!t.days[s].worked&&!t.days[s].abs&&!t.days[s].open);
+  let h=`<div class="stats"><div><b>${hm(t.worked)}</b>przepracowane</div><div><b>${t.nom}:00</b>wymiar miesiąca</div><div class="o"><b>${hm(t.ot)}</b>nadgodziny</div></div>
+  <button class="btn p w" id="clk">${op?`Zakończ pracę (od ${op.l[0]}, ${hm(op.mins)})`:'Rozpocznij pracę teraz'}</button>`;
+  if(!C.pensja(db.st,y,m))h+=`<p class="note">Podaj kwotę netto z umowy w Ustawieniach, żeby zobaczyć wyliczenie wypłaty.</p>`;
+  if(t.open.length)h+=`<p class="note">Brak pary wejście–wyjście: ${t.open.map(nice).join(', ')}. Te odbicia nie są liczone.</p>`;
+  if(miss.length&&Object.keys(db.days).length)h+=`<p class="mut">Dni robocze bez wpisu: ${miss.map(nice).join(', ')}</p>`;
+  if(t.satHol.length&&!t.abs.WS)h+=`<p class="mut">${t.satHol.map(s=>nice(s)+' ('+H[s]+')').join(', ')} wypada w sobotę. Należy się za to inny dzień wolny. Oznacz go jako „${C.ABS.WS}”.</p>`;
+  h+='<h2>Dni</h2><div class="list">';
+  for(const s in t.days){const r=t.days[s],e=db.days[s],ot=r.wd+r.sat+r.sun,times=e&&e.in&&e.in.length?e.in.map(q=>(q[0]||'?')+'–'+(q[1]||'?')).join(', '):'';
+    h+=`<button class="day num ${r.kind!=='work'?'x':''} ${s===td?'t':''}" data-d="${s}"><span class="dn"><b>${+s.slice(8)}</b><small>${DN[C.dow(s)]}</small></span><span>
+    ${H[s]?`<span class="lab">${H[s]}</span>`:''}${r.abs?`<span class="lab a">${C.ABS[r.abs]}</span>`:''}${times?`<span class="lab ${r.open?'e':''}">${times}${r.open?' brak odbicia':''}</span>`:''}${bar(e,r)}${r.comp?'<span class="lab">odebrane dniem wolnym</span>':''}${e&&e.note?`<span class="lab">${esc(e.note)}</span>`:''}</span>
+    <span class="h">${r.worked?hm(r.worked):''}${ot?`<small>+${hm(ot)}</small>`:''}</span></button>`}
+  h+='</div>';$('#v').innerHTML=h;
+  $('#clk').onclick=()=>{const n=now(),o=openShift();if(o){if(o.mins<1){toast('Praca zaczęła się przed chwilą');return}o.l[1]=n.t}else{const e=db.days[n.d]=db.days[n.d]||{};e.in=e.in||[];delete e.h;e.in.push([n.t,'']);e.man=1}save();render();toast(o?'Zapisano koniec pracy '+n.t:'Zapisano początek pracy '+n.t)};
+  $$('.day').forEach(b=>b.onclick=()=>edit(b.dataset.d));
+}
+
+function edit(s){
+  const e=JSON.parse(JSON.stringify(db.days[s]||{})),D=$('#dlg'),k=C.kind(s),H=C.holidays(+s.slice(0,4))[s];e.in=e.in||[];if(!e.in.length&&!e.h)e.in.push(['','']);
+  const read=()=>{e.in=$$('.iv',D).map(r=>$$('input',r).map(i=>i.value));e.h=parseFloat($('#eh').value.replace(',','.'))||0;e.abs=$('#ea').value;e.note=$('#en').value.trim();e.off=!!($('#eo')&&$('#eo').checked)};
+  const draw=()=>{D.innerHTML=`<h2>${DL[C.dow(s)]}, ${+s.slice(8)} ${MG[+s.slice(5,7)-1]}</h2><p class="mut">${H||{work:'Dzień roboczy',sat:'Sobota',sun:'Niedziela'}[k]}</p>
+  <div class="iv mut"><span>Wejście</span><span>Wyjście</span></div>${e.in.map((q,i)=>`<div class="iv"><input type="time" aria-label="Wejście ${i+1}" value="${esc(q[0])}"><input type="time" aria-label="Wyjście ${i+1}" value="${esc(q[1])}"><button data-x="${i}" aria-label="Usuń parę ${i+1}">✕</button></div>`).join('')}
+  <button class="btn" id="add">Dodaj kolejne wejście</button>
+  <label class="f"><span>Albo sama liczba godzin</span><input id="eh" inputmode="decimal" value="${e.h?String(e.h).replace('.',','):''}" placeholder="np. 8,5"><small>Wpisana liczba ma pierwszeństwo przed godzinami powyżej.</small></label>
+  <label class="f"><span>Nieobecność</span><select id="ea"><option value="">Brak</option>${Object.entries(C.ABS).map(([a,b])=>`<option value="${a}" ${e.abs===a?'selected':''}>${b}</option>`).join('')}</select></label>
+  <label class="f"><span>Nieobecność do dnia (włącznie)</span><input type="date" id="et" min="${s}" value="${s}"></label>
+  ${k!=='work'?`<label class="c"><input type="checkbox" id="eo" ${e.off?'checked':''}><span>Dostałem za tę pracę inny dzień wolny (pierwsze 8 godzin nie jest wtedy płatne dodatkowo)</span></label>`:''}
+  <label class="f"><span>Notatka</span><input id="en" value="${esc(e.note)}"></label>
+  <div class="row"><button class="btn p g" id="ok">Zapisz dzień</button><button class="btn" id="no">Anuluj</button><button class="btn d" id="del">Usuń</button></div>`;
+  $('#add').onclick=()=>{read();e.in.push(['','']);draw()};$$('[data-x]',D).forEach(b=>b.onclick=()=>{read();e.in.splice(+b.dataset.x,1);draw()});
+  $('#no').onclick=()=>D.close();$('#del').onclick=()=>{delete db.days[s];save();D.close();render();toast('Usunięto wpis z dnia '+nice(s))};
+  $('#ok').onclick=()=>{read();if(e.h>24){toast('Liczba godzin nie może przekraczać 24');return}const to=$('#et').value||s,o={};const iv=e.in.filter(q=>q[0]||q[1]);if(e.h)o.h=e.h;else if(iv.length)o.in=iv;if(e.abs)o.abs=e.abs;if(e.off)o.off=true;if(e.note)o.note=e.note;
+    if(Object.keys(o).length)db.days[s]={...o,man:1};else delete db.days[s];
+    if(e.abs&&to>s)for(let d=C.addD(s,1),n=0;d<=to&&n<366;d=C.addD(d,1),n++)if(e.abs==='L4'||C.kind(d)==='work')db.days[d]={...(db.days[d]||{}),abs:e.abs,man:1};
+    save();D.close();render();toast('Zapisano')}};
+  draw();D.showModal();
+}
+
+const tr=(a,b,c='',s='')=>`<tr class="${c}"><td>${a}${s?`<small>${s}</small>`:''}</td><td>${b}</td></tr>`;
+function viewP(){
+  const v=$('#v');if(!C.pensja(db.st,y,m)){v.innerHTML=`<div class="card"><h2 style="margin-top:0">Brakuje kwoty z umowy</h2><p>Wpisz w Ustawieniach miesięczne wynagrodzenie netto i miesiąc, od którego obowiązuje.</p><button class="btn p" id="go">Otwórz ustawienia</button></div>`;$('#go').onclick=()=>go('u');return}
+  const p=C.pay(y,m,db.days,db.st),b=p.base,L=p.law,pd=db.paid[mk()]||{},x=n=>String(n).replace('.',',');
+  const num=k=>pd[k]===''||pd[k]==null?null:+pd[k],df=(a,e)=>a==null?'':Math.abs(a-e)<.015?'zgodne':(a>e?'+':'−')+zl(Math.abs(a-e));
+  const both=num('u')!=null||num('z')!=null,sum=C.r2((num('u')||0)+(num('z')||0));let yo=0;for(let i=1;i<=m;i++)yo+=C.month(y,i,db.days,db.st).ot;
+  const ab=Object.entries(p.t.abs).map(([k,n])=>`${C.ABS[k]}: ${n} dni`).join('<br>');
+  v.innerHTML=`<div class="card"><span class="mut">Powinno wpłynąć za ${MN[m-1].toLowerCase()}, netto</span><div class="big">${zl(p.razem)}</div>
+  <table>${tr('Umowa o pracę',zl(b.netto))}${tr('Umowa zlecenia (nadgodziny)',zl(p.otNet),'',hm(p.t.ot)+' h')}</table></div>
+  ${p.t.open.length?`<p class="note">Są dni bez pary wejście–wyjście (${p.t.open.map(nice).join(', ')}). Wynik jest zaniżony.</p>`:''}
+  ${C.parKnown(y)?'':`<p class="note">Aplikacja nie ma stawek na ${y} r. i liczy według najbliższego znanego roku.</p>`}
+  <h2>Kontrola przelewów</h2><div class="card"><label class="f"><span>Otrzymano z umowy o pracę (netto)</span><input id="pu" inputmode="decimal" value="${num('u')==null?'':x(pd.u)}"></label><label class="f"><span>Otrzymano z umowy zlecenia (netto)</span><input id="pz" inputmode="decimal" value="${num('z')==null?'':x(pd.z)}"></label>
+  ${both?`<table>${num('u')!=null?tr('Różnica: umowa o pracę',df(num('u'),b.netto)):''}${num('z')!=null?tr('Różnica: umowa zlecenia',df(num('z'),p.otNet)):''}${num('u')!=null&&num('z')!=null?tr('Razem',df(sum,p.razem),'s'):''}</table>`:'<p class="mut">Wpisz kwoty z konta, a aplikacja pokaże różnicę.</p>'}</div>
+  <h2>Nadgodziny według ustaleń</h2><div class="card"><table>${tr('Stawka godzinowa netto',zl(p.sn),'',`${zl(p.net0)} ÷ ${x(p.div)} godz.`)}${p.parts.map(q=>tr(q.n,zl(q.kw),'',`${hm(q.min)} × ${x(q.x)}`)).join('')}${tr('Razem netto',zl(p.otNet),'s')}</table>
+  ${p.otNet?`<details><summary>Zlecenie: od brutto do netto</summary><table>${tr('Brutto',zl(p.zl.brutto))}${p.zl.soc?tr('Składki społeczne',zl(-p.zl.soc)):''}${tr('Składka zdrowotna',zl(-p.zl.zdr))}${tr('Zaliczka na podatek',zl(-p.zl.pit))}${tr('Netto',zl(p.zl.netto),'s')}</table></details>`:''}</div>
+  <h2>Umowa o pracę</h2><div class="card"><table>${tr('Brutto',zl(b.brutto),'','odtworzone z kwoty netto')}${tr('Składki społeczne',zl(-b.soc))}${tr('Składka zdrowotna',zl(-b.zdr))}${tr('Zaliczka na podatek',zl(-b.pit))}${b.ppk?tr('PPK',zl(-b.ppk)):''}${tr('Netto',zl(b.netto),'s')}</table>${ab?`<p class="mut">${ab}</p>`:''}</div>
+  <h2>Porównanie z Kodeksem pracy</h2><div class="card"><p class="mut" style="margin-top:0">Ile wyszłoby, gdyby te same nadgodziny rozliczono w umowie o pracę, z dodatkami 50% i 100%.</p>
+  <table>${tr('Nadgodziny z dodatkiem 50%',hm(p.t.s50))}${tr('Nadgodziny z dodatkiem 100%',hm(p.t.s100))}${tr('Wynagrodzenie za nadgodziny, brutto',zl(p.otG))}${p.noc?tr('Dodatek nocny, brutto',zl(p.noc)):''}${tr('Cała wypłata netto',zl(L.netto),'s')}${tr('Różnica względem ustaleń',(L.netto>=p.razem?'+':'−')+zl(Math.abs(L.netto-p.razem)))}${tr('Nadgodziny od początku roku',hm(yo),'','limit z Kodeksu: 150 godz., regulamin lub umowa może ustalić inny')}</table></div>
+  <p class="mut">Wyliczenie orientacyjne. Nie zastępuje listy płac.</p>`;
+  const P=(i,k)=>$(i).onchange=ev=>{const t=ev.target.value.replace(/\s/g,'').replace(',','.');const o=db.paid[mk()]=db.paid[mk()]||{};if(t===''||isNaN(+t))delete o[k];else o[k]=+t;save();const s=scrollY;viewP();scrollTo(0,s)};P('#pu','u');P('#pz','z');
+}
+
+/* ---------- import plików ---------- */
+async function unzip(buf){
+  const d=new DataView(buf),u=new Uint8Array(buf),out={},td=new TextDecoder();let i=buf.byteLength-22;while(i>=0&&d.getUint32(i,true)!==0x06054b50)i--;if(i<0)throw Error('zip');
+  let n=d.getUint16(i+10,true),o=d.getUint32(i+16,true);
+  while(n--){const me=d.getUint16(o+10,true),cs=d.getUint32(o+20,true),nl=d.getUint16(o+28,true),xl=d.getUint16(o+30,true),cl=d.getUint16(o+32,true),lo=d.getUint32(o+42,true),nm=td.decode(u.subarray(o+46,o+46+nl));
+    if(/\.xml(\.rels)?$/.test(nm)){const s=lo+30+d.getUint16(lo+26,true)+d.getUint16(lo+28,true),b=u.subarray(s,s+cs);out[nm]=me?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text():td.decode(b)}
+    o+=46+nl+xl+cl}return out}
+async function xlsx(buf){
+  const z=await unzip(buf),X=s=>new DOMParser().parseFromString(s||'<a/>','text/xml'),T=(e,n)=>[...e.getElementsByTagNameNS('*',n)];
+  const ss=T(X(z['xl/sharedStrings.xml']),'si').map(s=>T(s,'t').map(t=>t.textContent).join('')),st=X(z['xl/styles.xml']),nf={};T(st,'numFmt').forEach(f=>nf[f.getAttribute('numFmtId')]=f.getAttribute('formatCode'));
+  const xf=T(st,'cellXfs')[0],isD=(xf?T(xf,'xf'):[]).map(f=>{const id=+f.getAttribute('numFmtId');return id>=14&&id<=22||id>=45&&id<=47||/[ymdhs]/i.test((nf[id]||'').replace(/"[^"]*"|\[(?!h)[^\]]*\]|\\./gi,''))});
+  const rows=[];Object.keys(z).filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/))).forEach(n=>{T(X(z[n]),'row').forEach(r=>{const a=[];T(r,'c').forEach(c=>{const ref=(c.getAttribute('r')||'').replace(/\d/g,'');let i=ref?[...ref].reduce((q,ch)=>q*26+ch.charCodeAt(0)-64,0)-1:a.length;const t=c.getAttribute('t'),ve=T(c,'v')[0];let v=ve?ve.textContent:'';
+    if(t==='s')v=ss[+v]||'';else if(t==='inlineStr')v=T(c,'t').map(q=>q.textContent).join('');else if(!t||t==='n'){if(v!==''&&isD[+c.getAttribute('s')||0]){const q=+v,mi=Math.round((q%1)*1440),tm=C.p2(Math.floor(mi/60)%24)+':'+C.p2(mi%60),dt=q>=1?C.addD('1899-12-30',Math.floor(q+(mi===1440?1:0))):'';v=q>=20000?(q%1?dt+' '+tm:dt):Math.floor(Math.round(q*1440)/60)+':'+C.p2(Math.round(q*1440)%60)}}
+    a[i]=v});rows.push(Array.from(a,q=>q==null?'':q))});rows.push([''])});return rows}
+async function readFile(f){
+  const buf=await f.arrayBuffer(),u=new Uint8Array(buf),h=String.fromCharCode(...u.subarray(0,4));
+  if(h.startsWith('PK'))return xlsx(buf);if(h.startsWith('%PDF'))throw Error('PDF nie da się odczytać bezpośrednio. Otwórz go, zaznacz i skopiuj tekst, a potem wklej go niżej.');if(u[0]===0xD0&&u[1]===0xCF)throw Error('To stary format .xls. Zapisz plik jako .xlsx lub .csv.');
+  let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('windows-1250').decode(buf)}
+  if(/<t(able|r|d)[\s>]/i.test(t))return[...new DOMParser().parseFromString(t,'text/html').querySelectorAll('tr')].map(r=>[...r.children].map(c=>c.textContent.trim()));
+  return C.textRows(t)}
+function preview(rows){imp=C.parse(rows,y);imp.n=Object.keys(imp.days).length;render();if(imp.n)$('#pv').scrollIntoView();else toast('Nie znaleziono godzin ani urlopów')}
+const same=(a,b)=>JSON.stringify([a.in||[],a.h||0,a.abs||''])===JSON.stringify([b.in||[],b.h||0,b.abs||'']);
+function viewI(){
+  let h=`<h2>Dane z RCPonline</h2><div class="card"><ol style="margin:0 0 12px;padding-left:20px"><li>Otwórz panel RCPonline w przeglądarce i wejdź w swój raport albo listę zdarzeń.</li><li>Pobierz plik (.xlsx lub .csv) albo zaznacz i skopiuj tabelę.</li><li>Wczytaj ją tutaj. Tak samo wczytasz listę urlopów i swój dotychczasowy arkusz.</li></ol>
+  <a class="btn w" style="display:grid;place-items:center;text-decoration:none" href="https://panel.rcponline.pl/login/" target="_blank" rel="noopener">Otwórz panel RCPonline</a>
+  <label class="f"><span>Plik z raportem</span><input type="file" id="fi" accept=".xlsx,.csv,.txt,.xls,.html,.htm,.pdf"></label>
+  <label class="f"><span>Albo wklejony tekst</span><textarea id="tx" placeholder="01.12.2026  05:58  14:03"></textarea></label><button class="btn p w" id="pr">Sprawdź wklejony tekst</button></div>`;
+  if(imp&&imp.n){h+=`<h2 id="pv">Znaleziono dni: ${imp.n}</h2><p class="mut">Odznacz to, czego nie chcesz zapisać. Dni zmienione ręcznie są na początku odznaczone.${imp.skipped?` Pominięte wiersze: ${imp.skipped} (bez daty, odrzucone lub oczekujące).`:''}${imp.breaks?` Przerwy i wyjścia służbowe (${imp.breaks} odbić) nie zmieniają czasu pracy.`:''}</p><div class="card">`+
+    Object.keys(imp.days).sort().map(d=>{const n=imp.days[d],o=db.days[d],eq=o&&same({...o,...n},o);return`<label class="c num"><input type="checkbox" data-i="${d}" ${eq||(o&&o.man)?'':'checked'}><span><b>${nice(d)}.${d.slice(0,4)}</b> ${DN[C.dow(d)]}: ${n.h?String(n.h).replace('.',',')+' godz.':''}${(n.in||[]).map(q=>(q[0]||'?')+'–'+(q[1]||'?')).join(', ')} ${n.abs?C.ABS[n.abs]:''}${eq?' <span class="mut">(już zapisane)</span>':o?' <span class="mut">(zastąpi obecny wpis)</span>':''}</span></label>`}).join('')+`<div class="row"><button class="btn p g" id="sv">Zapisz zaznaczone</button><button class="btn" id="ca">Odrzuć</button></div></div>`}
+  h+=`<h2>Kopia danych</h2><div class="card"><p style="margin-top:0">Dane są tylko w tym telefonie. Wyczyszczenie danych przeglądarki je usuwa, więc zapisuj kopię co miesiąc.</p><p class="mut">Ostatnia kopia: ${db.bak?esc(db.bak):'brak'}</p><div class="row"><button class="btn p g" id="bk">Zapisz kopię</button><button class="btn g" id="cs">Godziny do CSV</button></div><label class="f"><span>Przywróć z kopii</span><input type="file" id="rs" accept=".json,application/json"></label></div>`;
+  $('#v').innerHTML=h;
+  $('#fi').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{preview(await readFile(f))}catch(x){toast(/PDF|xls/.test(x.message)?x.message:'Nie udało się odczytać tego pliku')}};
+  $('#pr').onclick=()=>preview(C.textRows($('#tx').value));
+  if($('#sv')){$('#ca').onclick=()=>{imp=null;render()};$('#sv').onclick=()=>{let n=0;$$('[data-i]').forEach(c=>{if(!c.checked)return;const d=c.dataset.i,o={...(db.days[d]||{})},q=imp.days[d];if(q.in){o.in=q.in;delete o.h}if(q.h){o.h=q.h;delete o.in}if(q.abs)o.abs=q.abs;delete o.man;db.days[d]=o;n++});const f=Object.keys(imp.days).sort().pop();imp=null;y=+f.slice(0,4);m=+f.slice(5,7);save();go('m');toast('Zapisane dni: '+n)}}
+  $('#bk').onclick=()=>{db.bak=now().d;save();dl('czas-pracy-kopia-'+now().d+'.json',JSON.stringify(db),'application/json');render()};
+  $('#cs').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';dl('czas-pracy-'+y+'.csv','\ufeffData;Dzień;Wejścia i wyjścia;Czas;Nadgodziny;Nieobecność;Notatka\r\n'+Object.keys(db.days).filter(d=>d.startsWith(y+'-')).sort().map(d=>{const e=db.days[d],r=C.day(d,e,db.st);return[d,DN[C.dow(d)],(e.in||[]).map(x=>x.join('-')).join(' '),hm(r.worked),hm(r.wd+r.sat+r.sun),r.abs?C.ABS[r.abs]:'',e.note||''].map(q).join(';')}).join('\r\n'),'text/csv')};
+  $('#rs').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.days||!o.st)throw 0;const n=Object.keys(o.days).length;if(!confirm(`Zastąpić obecne dane kopią (dni: ${n})?`))return;db=clean(o);save();render();toast('Przywrócono dni: '+n)}catch(x){toast('To nie jest kopia z tej aplikacji')}};
+}
+function dl(n,t,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
+
+function viewU(){
+  const s=db.st,x=n=>String(n==null?'':n).replace('.',','),F=(k,l,h='',a='inputmode="decimal"')=>`<label class="f"><span>${l}</span><input data-k="${k}" ${a} value="${esc(x(s[k]))}">${h?`<small>${h}</small>`:''}</label>`,
+  S=(k,l,o,h='')=>`<label class="f"><span>${l}</span><select data-k="${k}">${o.map(([a,b])=>`<option value="${a}" ${String(s[k])===String(a)?'selected':''}>${b}</option>`).join('')}</select>${h?`<small>${h}</small>`:''}</label>`;
+  let us=0;for(const d in db.days)if(d.startsWith(y+'-')&&['U','UZ'].includes(db.days[d].abs)&&C.kind(d)==='work')us++;
+  $('#v').innerHTML=`<h2>Wynagrodzenie z umowy o pracę</h2><div class="card">${s.pensje.map((p,i)=>`<div class="iv" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) 46px"><input type="month" aria-label="Obowiązuje od" data-p="${i}" value="${esc(p.od)}"><input aria-label="Kwota netto" inputmode="decimal" data-n="${i}" value="${x(p.netto)}"><button data-r="${i}" aria-label="Usuń kwotę">✕</button></div>`).join('')||'<p style="margin-top:0">Dodaj miesięczną kwotę netto.</p>'}<button class="btn" id="ap">${s.pensje.length?'Dodaj podwyżkę':'Dodaj kwotę netto'}</button><p class="mut">Po lewej miesiąc, od którego kwota obowiązuje, po prawej kwota netto. Stare miesiące liczą się po starej stawce.</p></div>
+  <h2>Nadgodziny ze zlecenia</h2><div class="card">${S('dzielnik','Stawka godzinowa to kwota netto podzielona przez',[['nom','wymiar godzin w danym miesiącu'],['st','stałą liczbę godzin']])}${s.dzielnik==='st'?F('dzielnikH','Stała liczba godzin'):''}
+  ${F('mW','Mnożnik w dni robocze','1,5 oznacza stawkę i dodatek 50%. Wpisz 1, jeśli dostajesz zwykłą stawkę.')}${F('mS','Mnożnik w soboty')}${F('mN','Mnożnik w niedziele i święta')}
+  ${S('zus','Składki od zlecenia',[['zdr','tylko zdrowotna'],['pelne','społeczne i zdrowotna']],'Wpływa na kwotę brutto zlecenia. Sprawdzisz to na rachunku.')}</div>
+  <h2>Liczenie czasu</h2><div class="card">${F('plan','Planowy początek pracy','Wcześniejsze odbicie (do 60 minut) nie zrobi nadgodzin. Zostaw puste, jeśli liczy się każda minuta.','type="time"')}
+  ${S('zaokr','Nadgodziny zaokrąglaj w dół do',[[0,'bez zaokrąglania'],[5,'5 minut'],[15,'15 minut'],[30,'30 minut'],[60,'pełnej godziny']])}${F('przerwa','Przerwa niewliczana do czasu pracy (minuty)','Ustawowa przerwa 15 minut jest płatna, więc zwykle 0.','inputmode="numeric"')}
+  ${F('nocOd','Początek ośmiu godzin nocnych','Z regulaminu pracy, między 21:00 a 23:00.','type="time"')}</div>
+  <h2>Podatki i urlop</h2><div class="card">${S('kup','Koszty uzyskania przychodu',[[250,'250 zł (praca w miejscu zamieszkania)'],[300,'300 zł (dojazd z innej miejscowości)']])}
+  <label class="c"><input type="checkbox" data-k="pit2" ${s.pit2?'checked':''}><span>PIT-2 złożony u pracodawcy (300 zł miesięcznie mniej podatku)</span></label>${F('ppkE','PPK: Twoja wpłata (%)','0, jeśli nie uczestniczysz. Standardowo 2.')}${F('ppkF','PPK: wpłata pracodawcy (%)','Standardowo 1,5.')}${F('urlop','Urlop w roku (dni)',`Wykorzystane lub zaplanowane w ${y}: ${us}. Zostaje ${(+s.urlop||0)-us} (bez zaległego).`,'inputmode="numeric"')}</div>
+  <p class="mut">Dane są zapisane tylko w tym telefonie. Aplikacja nigdzie ich nie wysyła.</p>`;
+  const re=()=>{save();const q=scrollY;viewU();scrollTo(0,q)};
+  $$('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k;if(i.type==='checkbox')s[k]=i.checked;else if(['plan','nocOd','dzielnik','zus'].includes(k))s[k]=i.value||C.DEF[k];else{const n=+i.value.replace(',','.');if(isNaN(n)||n<0){toast('Wpisz liczbę');i.value=x(s[k]);return}s[k]=n}re()});
+  $$('[data-p]').forEach(i=>i.onchange=()=>{if(i.value){s.pensje[+i.dataset.p].od=i.value;save()}});
+  $$('[data-n]').forEach(i=>i.onchange=()=>{const n=+i.value.replace(/\s/g,'').replace(',','.');if(!(n>=0)){toast('Wpisz kwotę');return}s.pensje[+i.dataset.n].netto=n;save()});
+  $$('[data-r]').forEach(b=>b.onclick=()=>{s.pensje.splice(+b.dataset.r,1);re()});$('#ap').onclick=()=>{s.pensje.push({od:s.pensje.length?mk():y+'-01',netto:''});re();const a=$$('[data-n]');a[a.length-1].focus()};
+}
+function render(){$('#ttl').textContent=tab==='u'||tab==='i'?{u:'Ustawienia',i:'Import i kopia'}[tab]:MN[m-1]+' '+y;$('#prev').style.visibility=$('#next').style.visibility=tab==='u'||tab==='i'?'hidden':'';$$('#nav button').forEach(b=>b.dataset.t===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));({m:viewM,p:viewP,i:viewI,u:viewU})[tab]()}
+function go(t){tab=t;render();scrollTo(0,0)}
+$$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
+$('#prev').onclick=()=>{if(--m<1){m=12;y--}render()};$('#next').onclick=()=>{if(++m>12){m=1;y++}render()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='m'&&!$('#dlg').open)render()});
+render();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker'in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(/[?&]shared=1/.test(location.search)&&window.caches){(async()=>{history.replaceState(null,'','./');const c=await caches.open('czas-share'),f=await c.match('file'),t=await c.match('text');await caches.delete('czas-share');go('i');try{if(f)preview(await readFile(await f.blob()));else if(t)preview(C.textRows(await t.text()))}catch(x){toast(x.message)}})()}
+</script></body></html>
