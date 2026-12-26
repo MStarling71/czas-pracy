@@ -3,9 +3,10 @@
  * 1. Wklej ten kod w script.google.com i zapisz.
  * 2. Wybierz funkcję "start" i naciśnij Uruchom (raz).
  * 3. Wdróż > Nowe wdrożenie > Aplikacja internetowa: wykonuj jako Ja, dostęp Każdy.
+ * Aktualizacja: podmień cały kod, zapisz, potem Wdróż > Zarządzaj wdrożeniami > ołówek > Nowa wersja > Wdróż.
  * Bez klucza (tworzy go funkcja start) nikt nie odczyta ani nie zapisze danych.
  */
-const ILE_KOPII = 90;
+const WERSJA = 2, ILE_KOPII = 90;
 const P = () => PropertiesService.getScriptProperties();
 
 function start() {
@@ -15,7 +16,7 @@ function start() {
   const folder = DriveApp.getFolderById(p.getProperty('FOLDER'));
   if (!p.getProperty('ARKUSZ')) {
     const a = SpreadsheetApp.create('Czas pracy - zestawienie');
-    a.getSheets()[0].setName('Informacja').getRange(1, 1).setValue('Ten arkusz uzupełnia aplikacja Czas pracy. Zakładki „Rok” i „Dni” są nadpisywane, własne notatki rób w innych.');
+    a.getSheets()[0].setName('Informacja').getRange(1, 1).setValue('Ten arkusz uzupełnia aplikacja Czas pracy. Zakładki z rokiem i miesiącami są nadpisywane, własne notatki rób w innych.');
     DriveApp.getFileById(a.getId()).moveTo(folder);
     p.setProperty('ARKUSZ', a.getId());
   }
@@ -63,7 +64,7 @@ function folder_() {
 }
 function info_() {
   const f = folder_(), a = DriveApp.getFileById(P().getProperty('ARKUSZ'));
-  return Object.assign({ ok: true, folder: f.getUrl(), folderNazwa: f.getName(), arkusz: a.getUrl(), arkuszNazwa: a.getName() }, stan_());
+  return Object.assign({ ok: true, wer: WERSJA, folder: f.getUrl(), folderNazwa: f.getName(), arkusz: a.getUrl(), arkuszNazwa: a.getName() }, stan_());
 }
 function plik_(f, nazwa) { const i = f.getFilesByName(nazwa); return i.hasNext() ? i.next() : null; }
 function zapisz_(f, nazwa, tresc) { const x = plik_(f, nazwa); if (x) x.setContent(tresc); else f.createFile(nazwa, tresc, 'application/json'); }
@@ -80,10 +81,10 @@ function push_(q) {
   p.setProperties({ REV: rev, KIEDY: teraz.toISOString(), N: String(q.n) });
   kopie_(f).slice(ILE_KOPII).forEach(x => x.setTrashed(true));
   let arkuszErr = '';
-  try { arkusz_(q.tab || []); } catch (x) { arkuszErr = String(x && x.message || x); }
+  try { arkusz_(q.arkusz || [], q.pelny); } catch (x) { arkuszErr = String(x && x.message || x); }
   return Object.assign({ arkuszErr: arkuszErr }, info_bezp_());
 }
-function info_bezp_() { try { return info_(); } catch (x) { return Object.assign({ ok: true }, stan_()); } }
+function info_bezp_() { try { return info_(); } catch (x) { return Object.assign({ ok: true, wer: WERSJA }, stan_()); } }
 
 function kopie_(f) {
   const o = [], i = f.getFiles();
@@ -109,19 +110,50 @@ function miejsca_(q) {
   return info_();
 }
 
-/* Typy kolumn: d data, t tekst, h godziny, z kwota, n liczba */
-function arkusz_(tab) {
-  const a = SpreadsheetApp.openById(P().getProperty('ARKUSZ')), F = { d: 'dd.MM.yyyy', t: '@', h: '0.00', z: '#,##0.00', n: '0' };
-  tab.forEach(t => {
-    const s = a.getSheetByName(t.nazwa) || a.insertSheet(t.nazwa), n = t.kol.length;
-    s.clearContents();
-    const w = [t.kol.map(k => k[0])].concat(t.w.map(r => r.map((v, i) => {
-      if (v === '' || v === null) return '';
-      if (t.kol[i][1] === 'd') { const c = v.split('-'); return new Date(+c[0], c[1] - 1, +c[2], 12); }
-      return t.kol[i][1] === 't' && /^[=+@-]/.test(v) ? "'" + v : v;
-    })));
-    if (t.w.length) t.kol.forEach((k, i) => s.getRange(2, i + 1, t.w.length, 1).setNumberFormat(F[k[1]]));
-    s.getRange(1, 1, w.length, n).setValues(w);
-    s.getRange(1, 1, 1, n).setFontWeight('bold').setWrap(true); s.setFrozenRows(1);
+/**
+ * Zakładki przysyła aplikacja: w = wartości, s = nazwa stylu każdej komórki, style = opis stylów.
+ * Dzięki temu wygląd można zmieniać w aplikacji bez zmiany tego skryptu.
+ */
+function arkusz_(tab, pelny) {
+  if (!tab.length) return;
+  const p = P(), id = p.getProperty('ARKUSZ'), a = SpreadsheetApp.openById(id), klucz = 'ZAKLADKI_' + id;
+  const znane = JSON.parse(p.getProperty(klucz) || '{}');
+  tab.forEach((t, nr) => {
+    let nazwa = t.nazwa, s = a.getSheetByName(nazwa);
+    if (s && !(nazwa in znane) && !/^Rok \d{4}$/.test(nazwa)) { nazwa += ' (aplikacja)'; s = a.getSheetByName(nazwa); }
+    const skrot = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(t), Utilities.Charset.UTF_8));
+    if (s && !pelny && znane[nazwa] === skrot) return;
+    if (!s) s = a.insertSheet(nazwa, Math.min(nr, a.getSheets().length));
+    if (!(nazwa in znane)) { a.setActiveSheet(s); a.moveActiveSheet(nr + 1); }
+    rysuj_(s, t); znane[nazwa] = skrot;
   });
+  p.setProperty(klucz, JSON.stringify(znane));
+  a.getSheets().forEach(s => { if (/^Dni \d{4}$/.test(s.getName()) && s.getRange(1, 1).getValue() === 'Data' && a.getSheets().length > 1) a.deleteSheet(s); });
+}
+
+function rysuj_(s, t) {
+  const h = t.w.length, n = t.szer.length, m = f => t.s.map(r => r.map(k => f(t.style[k] || {})));
+  s.getCharts().forEach(c => s.removeChart(c));
+  s.setFrozenRows(0);
+  s.getRange(1, 1, s.getMaxRows(), s.getMaxColumns()).breakApart();
+  s.clear();
+  const z = s.getRange(1, 1, h, n);
+  z.setNumberFormats(m(x => x.f || '@'));
+  z.setValues(t.w.map(r => r.map(v => {
+    if (v && v.d) { const c = v.d.split('-'); return new Date(+c[0], c[1] - 1, +c[2], 12); }
+    return typeof v === 'string' && /^[=+@-]/.test(v) ? "'" + v : v;
+  })));
+  z.setBackgrounds(m(x => x.b || '#ffffff')).setFontColors(m(x => x.c || '#202124')).setFontWeights(m(x => x.g ? 'bold' : 'normal'))
+    .setFontSizes(m(x => x.r || 10)).setHorizontalAlignments(m(x => x.h || 'left')).setVerticalAlignment('middle').setFontFamily('Roboto');
+  (t.scal || []).forEach(q => s.getRange(q[0], q[1], q[2], q[3]).merge());
+  (t.linie || []).forEach(q => s.getRange(q[0], q[1], q[2], q[3]).setBorder(null, null, true, null, null, true, t.linia || '#e0e3e7', SpreadsheetApp.BorderStyle.SOLID));
+  (t.zawin || []).forEach(q => s.getRange(q[0], q[1], q[2], q[3]).setWrap(true));
+  t.szer.forEach((w, i) => s.setColumnWidth(i + 1, w));
+  (t.wys || []).forEach(q => s.setRowHeight(q[0], q[1]));
+  s.setTabColor(t.kolor).setHiddenGridlines(true).setFrozenRows(t.mroz || 0);
+  if (t.wykres) try {
+    const q = t.wykres, c = s.newChart().asColumnChart();
+    q.zakresy.forEach(r => c.addRange(s.getRange(r[0], r[1], r[2], r[3])));
+    s.insertChart(c.setNumHeaders(1).setTitle(q.tytul).setColors(q.kolory).setOption('width', q.szer).setOption('height', q.wys).setOption('legend', { position: 'none' }).setPosition(q.poz[0], q.poz[1], 0, 10).build());
+  } catch (x) { console.log('Wykres pominięty: ' + x); }
 }
