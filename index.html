@@ -25,7 +25,7 @@ h2{font-size:17px;margin:24px 0 8px}
 .btn.p{background:var(--pri);color:var(--prit)}.btn.d{border-color:var(--bad);color:var(--bad)}.w{width:100%}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>.g{flex:1}
 .note{background:var(--warn);color:var(--warnt);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:14.5px}
-.mut{color:var(--mut);font-size:14px}.tw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#fm .f{margin:0 0 10px}.fr+.fr{border-top:1px solid var(--line);padding-top:12px}.hint{margin:0 0 12px;min-height:20px}.hint::first-letter{text-transform:uppercase}.lnk{border:0;background:none;color:var(--bad);min-height:44px}.tw input{font-size:18px;font-weight:600}.row .btn{padding:8px 10px}
+.mut{color:var(--mut);font-size:14px}a:not(.btn){color:var(--pri)}.tw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}#fm .f{margin:0 0 10px}.fr+.fr{border-top:1px solid var(--line);padding-top:12px}.hint{margin:0 0 12px;min-height:20px}.hint::first-letter{text-transform:uppercase}.lnk{border:0;background:none;color:var(--bad);min-height:44px}.tw input{font-size:18px;font-weight:600}.row .btn{padding:8px 10px}
 .day{display:grid;grid-template-columns:46px 1fr 56px;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);border:0;border-bottom:1px solid var(--line);padding:7px 10px;min-height:52px}
 .day.x{background:var(--rest)}.day.t{box-shadow:inset 4px 0 var(--ot)}
 .day .dn{line-height:1.1}.day .dn b{font-size:18px;display:block}.day .dn small{color:var(--mut)}
@@ -205,7 +205,7 @@ const Core = (() => {
       const cl = { ...c, soc: r2(c.soc + otG + noc) }, law = uop(cl, st, y, B); B.soc += cl.soc; B.inc += law.doch;
       /* drugi próg: 20 punktów procentowych (32% − 12%) od dochodu z obu umów ponad 120 000 zł */
       const inc = base.doch + zl.doch, before = Math.max(0, cum - 120000); cum += inc;
-      rok.push({ m, ot: t.ot, otNet, razem: r2(base.netto + dod + otNet), inc, cum, dop: Math.round((Math.max(0, cum - 120000) - before) * .2) });
+      rok.push({ m, t, uop: r2(base.netto + dod), ot: t.ot, otNet, razem: r2(base.netto + dod + otNet), inc, cum, dop: Math.round((Math.max(0, cum - 120000) - before) * .2) });
       out = { t, net0, g, dod, full, rok, dop: rok[m - 1].dop, dopRok: rok.reduce((a, q) => a + q.dop, 0), base, sn, div, parts, otNet, zl, razem: r2(base.netto + dod + otNet), law, otG, noc, sh, own, zas };
     }
     return out;
@@ -223,7 +223,7 @@ const zl=x=>(Object.is(C.r2(x),-0)?0:C.r2(x)).toLocaleString('pl-PL',{minimumFra
 const hm=m=>Math.floor(m/60)+':'+C.p2(Math.round(m%60)),now=()=>{const d=new Date();return{d:C.iso(d.getFullYear(),d.getMonth()+1,d.getDate()),t:C.p2(d.getHours())+':'+C.p2(d.getMinutes())}};
 const clean=o=>{const s={...C.DEF,...(o&&o.st||{})};if(o&&o.st&&!o.st.z2&&!+o.st.zaokr)s.zaokr='n30';s.z2=1;return{days:o&&o.days||{},st:s,paid:o&&o.paid||{},inny:o&&o.inny||{},bak:o&&o.bak||''}};
 let db,storeOK=true;try{db=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){db=clean(null);storeOK=false}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));storeOK=true}catch(e){storeOK=false;toast('Nie udało się zapisać danych w telefonie')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));storeOK=true}catch(e){storeOK=false;toast('Nie udało się zapisać danych w telefonie')}touch()};
 let tab='m',y=+now().d.slice(0,4),m=+now().d.slice(5,7),fr=null,tt;
 const toast=s=>{const t=$('#toast');t.textContent=s;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3200)};
 const mk=()=>`${y}-${C.p2(m)}`;
@@ -264,13 +264,13 @@ function viewM(){
   if(t.open.length)h+=`<p class="note">Brak pary wejście–wyjście: ${t.open.map(nice).join(', ')}. Te odbicia nie są liczone.</p>`;
   if(miss.length&&Object.keys(db.days).length)h+=`<p class="mut">Dni robocze bez wpisu: ${miss.map(nice).join(', ')}</p>`;
   if(t.satHol.length&&!t.abs.WS)h+=`<p class="mut">${t.satHol.map(s=>nice(s)+' ('+H[s]+')').join(', ')} wypada w sobotę. Należy się za to inny dzień wolny. Oznacz go jako „${C.ABS.WS}”.</p>`;
-  h+='<h2>Dni</h2><div class="list">';
+  h+=syncBanner();h+='<h2>Dni</h2><div class="list">';
   for(const s in t.days){const r=t.days[s],e=db.days[s],ot=r.wd+r.sat+r.sun,times=e&&e.in&&e.in.length?e.in.map(q=>(q[0]||'?')+'–'+(q[1]||'?')).join(', '):'';
     h+=`<button class="day num ${r.kind!=='work'?'x':''} ${s===td?'t':''}" data-d="${s}"><span class="dn"><b>${+s.slice(8)}</b><small>${DN[C.dow(s)]}</small></span><span>
     ${H[s]?`<span class="lab">${H[s]}</span>`:''}${r.abs?`<span class="lab a">${C.ABS[r.abs]}</span>`:''}${times?`<span class="lab ${r.open?'e':''}">${times}${r.open?' brak odbicia':''}</span>`:''}${bar(e,r)}${r.comp?'<span class="lab">odebrane dniem wolnym</span>':''}${e&&e.note?`<span class="lab">${esc(e.note)}</span>`:''}</span>
     <span class="h">${r.worked?hm(r.worked):''}${ot?`<small>+${hm(ot)}</small>`:''}</span></button>`}
   h+='</div>';$('#v').innerHTML=h;
-  drawF();
+  drawF();konfBind();
   $$('.day').forEach(b=>b.onclick=()=>edit(b.dataset.d));
 }
 
@@ -324,13 +324,86 @@ function viewP(){
 }
 
 function viewI(){
-  $('#v').innerHTML=`<h2>Kopia danych</h2><div class="card"><p style="margin-top:0">Dane są tylko w tym telefonie. Wyczyszczenie danych przeglądarki je usuwa, więc zapisuj kopię co miesiąc.</p><p class="mut">Ostatnia kopia: ${db.bak?esc(db.bak):'brak'}</p><div class="row"><button class="btn p g" id="bk">Zapisz kopię</button><button class="btn g" id="cs">Godziny do CSV</button></div><label class="f"><span>Wczytaj kopię lub plik z godzinami</span><input type="file" id="rs" accept=".json,application/json"></label></div>`;
+  $('#v').innerHTML=syncCard()+`<h2>Kopia ręczna do pliku</h2><div class="card"><p class="mut">Ostatnia kopia: ${db.bak?esc(db.bak):'brak'}</p><div class="row"><button class="btn p g" id="bk">Zapisz kopię</button><button class="btn g" id="cs">Godziny do CSV</button></div><label class="f"><span>Wczytaj kopię lub plik z godzinami</span><input type="file" id="rs" accept=".json,application/json"></label></div>`;syncBind();
   $('#bk').onclick=()=>{db.bak=now().d;save();dl('czas-pracy-kopia-'+now().d+'.json',JSON.stringify(db),'application/json');render()};
   $('#cs').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""').replace(/^([=+\-@])/,"'$1")+'"';dl('czas-pracy-'+y+'.csv','\ufeffData;Dzień;Wejścia i wyjścia;Czas;Nadgodziny;Nieobecność;Notatka\r\n'+Object.keys(db.days).filter(d=>d.startsWith(y+'-')).sort().map(d=>{const e=db.days[d],r=C.day(d,e,db.st);return[d,DN[C.dow(d)],(e.in||[]).map(x=>x.join('-')).join(' '),hm(r.worked),hm(r.wd+r.sat+r.sun),r.abs?C.ABS[r.abs]:'',e.note||''].map(q).join(';')}).join('\r\n'),'text/csv')};
   $('#rs').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(!o.days)throw 0;const K=Object.keys(o.days),n=K.length;
     if(o.typ==='dni'){if(!n||K.some(d=>!/^20\d\d-\d\d-\d\d$/.test(d)))throw 0;const old=K.filter(has).length,ps=(Array.isArray(o.pensje)?o.pensje:[]).filter(q=>/^20\d\d-\d\d$/.test(q.od)&&+q.netto>0).map(q=>({od:q.od,netto:+q.netto}));if(!confirm(`Dopisać dni: ${n}?${ps.length?' Kwoty netto z tego roku zostaną zastąpione: '+ps.map(q=>q.netto+' zł od '+q.od).join(', ')+'.':''} Pozostałe ustawienia i dni zostaną.${old?` Zastąpione wpisy: ${old}.`:''}`)){e.target.value='';return}K.forEach(d=>{const q=o.days[d],v={};if(q.in)v.in=q.in.map(z=>[String(z[0]||''),String(z[1]||'')]);if(q.h)v.h=+q.h;if(C.ABS[q.abs])v.abs=q.abs;db.days[d]=v});if(ps.length){const Y=new Set(ps.map(q=>q.od.slice(0,4)));db.st.pensje=db.st.pensje.filter(q=>!Y.has(q.od.slice(0,4))).concat(ps)}const f=K.sort().filter(d=>d<=now().d).pop()||K[0];y=+f.slice(0,4);m=+f.slice(5,7);fr=null;save();go('p');toast('Dopisane dni: '+n);return}
     if(!o.st)throw 0;if(!confirm(`Zastąpić obecne dane kopią (dni: ${n})?`))return;db=clean(o);save();render();toast('Przywrócono dni: '+n)}catch(x){toast('To nie jest kopia z tej aplikacji')}};
 }
+/* ---------- kopia na Dysku Google (własny skrypt użytkownika) ---------- */
+const SK='czas-pracy-dysk';let sy={};try{sy=JSON.parse(localStorage.getItem(SK))||{}}catch(e){}
+const saveSy=()=>{try{localStorage.setItem(SK,JSON.stringify(sy))}catch(e){}};
+const nDays=o=>Object.keys(o.days).length;
+let syT,syBusy=false,skrypt='';
+const touch=()=>{if(!sy.url)return;sy.dirty=(sy.dirty||0)+1;saveSy();clearTimeout(syT);syT=setTimeout(()=>push(),2500)};
+async function call(op,o={},c=sy){
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),60000);
+  try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({k:c.key,op,...o}),redirect:'follow',credentials:'omit',signal:ac.signal});return JSON.parse(await r.text())}
+  catch(e){return{ok:false,err:navigator.onLine===false?'offline':'siec'}}finally{clearTimeout(t)}}
+const errTxt=r=>({offline:'Brak internetu. Zapis nastąpi po odzyskaniu połączenia.',siec:'Nie udało się połączyć ze skryptem. Sprawdź internet, adres i to, czy przy wdrożeniu wybrano dostęp „Każdy”.',klucz:'Kod połączenia ma zły klucz. Skopiuj cały kod jeszcze raz.',brak:'Na Dysku nie ma jeszcze kopii.'})[r.err]||'Skrypt zgłosił błąd: '+(r.opis||r.err);
+function took(r){['folder','folderNazwa','arkusz','arkuszNazwa'].forEach(k=>{if(r[k])sy[k]=r[k]});if(r.rev)sy.rev=r.rev;sy.err=r.arkuszErr?'Kopia jest zapisana, ale arkusz nie: '+r.arkuszErr:''}
+const redraw=()=>{if((tab==='i'||tab==='m')&&!$('#dlg').open&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')){const s=scrollY;render();scrollTo(0,s)}};
+function tables(){
+  const out=[],Y=[...new Set(Object.keys(db.days).map(d=>d.slice(0,4)))].sort(),h=x=>C.r2(x/60),td=now().d.slice(0,7);
+  Y.forEach(Y1=>{const yy=+Y1,p=C.pay(yy,12,db.days,db.st,db.inny[yy]),w=[];
+    p.rok.forEach(q=>{const k=Y1+'-'+C.p2(q.m);if(!Object.keys(db.days).some(d=>d.startsWith(k))&&!(k<=td&&q.uop>0))return;const t=q.t,pd=db.paid[k]||{};
+      w.push([MN[q.m-1],t.nom,h(t.worked),h(t.wd),h(t.sat),h(t.sun),h(t.ot),(t.abs.U||0)+(t.abs.UZ||0),q.uop,q.otNet,q.razem,q.dop,pd.u==null?'':pd.u,pd.z==null?'':pd.z])});
+    if(w.length)w.push(['Razem',...w[0].slice(1).map((_,i)=>C.r2(w.reduce((a,r)=>a+(+r[i+1]||0),0)))]);
+    out.push({nazwa:'Rok '+Y1,kol:[['Miesiąc','t'],['Wymiar (h)','h'],['Przepracowane (h)','h'],['Nadgodziny w dni robocze (h)','h'],['Nadgodziny w soboty (h)','h'],['Nadgodziny w niedziele i święta (h)','h'],['Nadgodziny razem (h)','h'],['Urlop (dni)','n'],['Umowa o pracę netto','z'],['Nadgodziny netto','z'],['Razem netto','z'],['Drugi próg: dodatkowy podatek','z'],['Otrzymano z umowy o pracę','z'],['Otrzymano ze zlecenia','z']],w});
+    const H=C.holidays(yy);
+    out.push({nazwa:'Dni '+Y1,kol:[['Data','d'],['Dzień','t'],['Rozpoczęcie','t'],['Zakończenie','t'],['Czas pracy (h)','h'],['Nadgodziny (h)','h'],['Rodzaj dnia','t'],['Notatka','t']],
+      w:Object.keys(db.days).filter(d=>d.startsWith(Y1)).sort().map(d=>{const e=db.days[d],r=C.day(d,e,db.st),i=e.h?[]:e.in||[];return[d,DL[C.dow(d)],i.map(q=>q[0]).join(', '),i.map(q=>q[1]).join(', '),h(r.worked),h(r.wd+r.sat+r.sun),r.abs?C.ABS[r.abs]:H[d]||({work:'Dzień roboczy',sat:'Sobota',sun:'Niedziela'})[r.kind],e.note||'']})})});
+  return out}
+async function push(force){
+  if(!sy.url||syBusy||(sy.konf&&!force))return;if(!nDays(db)&&!force)return;
+  syBusy=true;const mark=sy.dirty||0,r=await call('push',{base:sy.rev||'',force:!!force,n:nDays(db),data:JSON.stringify(db),tab:tables()});syBusy=false;if(!sy.url)return;
+  if(r.ok){took(r);sy.konf=null;sy.last=Date.now();if((sy.dirty||0)===mark)sy.dirty=0;else{clearTimeout(syT);syT=setTimeout(()=>push(),1500)}}
+  else if(r.err==='konflikt')sy.konf={kiedy:r.kiedy,n:r.n};else sy.err=errTxt(r);
+  saveSy();redraw();return r}
+function useCloud(r){let o;try{o=JSON.parse(r.data);if(!o.days||!o.st)throw 0}catch(e){toast('Kopia na Dysku jest uszkodzona. Wybierz starszą.');return false}
+  db=clean(o);fr=null;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Nie udało się zapisać danych w telefonie');return false}return true}
+async function pull(id){const r=await call('pull',id?{id}:{});if(!r.ok){toast(errTxt(r));return}if(!useCloud(r))return;took(r);sy.konf=null;sy.last=Date.now();sy.dirty=0;saveSy();if(id)touch();render();toast('Przywrócono dni: '+nDays(db))}
+async function auto(){
+  if(!sy.url||sy.konf||syBusy||navigator.onLine===false)return;
+  if(sy.dirty)return push();
+  const r=await call('info');if(!r.ok){sy.err=errTxt(r);saveSy();redraw();return}
+  if(r.rev&&r.rev!==sy.rev){if(sy.dirty){sy.konf={kiedy:r.kiedy,n:r.n};saveSy();redraw()}else if(!$('#dlg').open&&(!fr||(fr.length===1&&fr[0].auto)))await pull();return}
+  took(r);saveSy();if(!sy.last||new Date(sy.last).toDateString()!==new Date().toDateString())await push()}
+async function connect(code){
+  const x=code.trim().match(/^(https:\/\/script\.google\.com\/(?:a\/)?(?:macros\/)(?:[^\/\s|]+\/)?s\/[\w-]+\/exec)\s*\|\s*([\w-]{20,})$/);
+  if(!x){toast(/\/dev/.test(code)?'To adres testowy (/dev). Skopiuj ten z końcówką /exec.':'Kod powinien wyglądać tak: https://script.google.com/…/exec|klucz');return}
+  const c={url:x[1],key:x[2]},b=$('#po');b.disabled=true;b.textContent='Łączę…';const r=await call('info',{},c);
+  if(!r.ok){b.disabled=false;b.textContent='Połącz';toast(errTxt(r));return}
+  sy=c;took(r);sy.dirty=0;
+  if(r.n>0&&!nDays(db)){saveSy();await pull();render();return}
+  if(r.n>0){sy.rev='';sy.konf={kiedy:r.kiedy,n:r.n};saveSy();render();return}
+  sy.dirty=1;saveSy();render();await push();render();toast(sy.err?'Połączono, ale wystąpił błąd':'Połączono')}
+const when=t=>t?new Date(t).toLocaleString('pl-PL',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'brak';
+const link=(u,t)=>/^https:\/\/(drive|docs)\.google\.com\//.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t||'');
+function konfHtml(){return`<div class="note"><b>Dane na Dysku i w telefonie się różnią.</b><br>Na Dysku: ${sy.konf.n} dni, zapis ${when(sy.konf.kiedy)}. W telefonie: ${nDays(db)} dni.<br>Automatyczny zapis czeka na wybór. Zastąpiona wersja z Dysku zostanie w folderze.<div class="row" style="margin-top:8px"><button class="btn g" id="kd">Weź z Dysku</button><button class="btn g" id="kt">Zostaw z telefonu</button></div></div>`}
+function konfBind(){if($('#kd'))$('#kd').onclick=()=>{if(confirm('Dane w telefonie zostaną zastąpione danymi z Dysku. Kontynuować?'))pull()};if($('#kt'))$('#kt').onclick=()=>push(true)}
+function syncBanner(){if(!sy.url)return nDays(db)?'<p class="mut">Dane są tylko w tym telefonie. Włącz automatyczną kopię w zakładce Kopia.</p>':'<p class="note">Masz już kopię na Dysku? Wejdź w zakładkę Kopia i wklej kod połączenia, żeby odzyskać dane.</p>';
+  if(sy.konf)return konfHtml();if(sy.err||(sy.dirty&&Date.now()-(sy.last||0)>1728e5))return`<p class="note">Kopia na Dysku: ${esc(sy.err||'zmiany nie są jeszcze zapisane')} Ostatni zapis: ${when(sy.last)}.</p>`;return''}
+function syncCard(){
+  if(!sy.url)return`<h2>Automatyczna kopia na Dysku Google</h2><div class="card"><p style="margin-top:0">Po każdej zmianie aplikacja zapisze kopię i uzupełni arkusz na Twoim Dysku. Wyczyszczenie przeglądarki lub utrata telefonu nie usunie danych.</p>
+  <label class="f"><span>Kod połączenia</span><textarea id="kp" style="min-height:90px" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/…/exec|klucz"></textarea></label><button class="btn p w" id="po">Połącz</button>
+  <details><summary>Pierwsza konfiguracja (raz, najlepiej na komputerze)</summary><ol style="padding-left:20px;margin-top:0"><li>Naciśnij „Skopiuj skrypt”.</li><li>Otwórz <a href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">script.google.com</a> na swoim prywatnym koncie, usuń przykładowy kod, wklej skrypt i zapisz.</li><li>Wybierz u góry funkcję <b>start</b> i naciśnij <b>Uruchom</b>. Zezwól na dostęp. Przy ostrzeżeniu o niezweryfikowanej aplikacji wybierz Zaawansowane i przejdź dalej: to Twój własny skrypt.</li><li><b>Wdróż &gt; Nowe wdrożenie &gt; Aplikacja internetowa</b>. Wykonuj jako: <b>Ja</b>. Kto ma dostęp: <b>Każdy</b>. Skopiuj adres z końcówką /exec.</li><li>Na Dysku w folderze „Czas pracy” otwórz plik „POLACZENIE” i wklej adres w komórkę B2.</li><li>Na telefonie otwórz ten plik, skopiuj komórkę B4 i wklej ją wyżej.</li></ol><button class="btn w" id="cp">Skopiuj skrypt</button></details></div>`;
+  return`<h2>Automatyczna kopia na Dysku Google</h2>${sy.konf?konfHtml():''}<div class="card"><table><tr><td>Ostatni zapis</td><td>${when(sy.last)}</td></tr><tr><td>Niezapisane zmiany</td><td>${sy.dirty?'tak':'nie'}</td></tr></table>${sy.err?`<p class="note">${esc(sy.err)}</p>`:''}
+  <p>Folder: ${link(sy.folder,sy.folderNazwa)}<br>Arkusz: ${link(sy.arkusz,sy.arkuszNazwa)}</p><button class="btn p w" id="sn">Zapisz teraz</button>
+  <details><summary>Zmień folder lub arkusz</summary><label class="f"><span>Link do folderu na Dysku</span><input id="lf" placeholder="https://drive.google.com/drive/folders/…"></label><label class="f"><span>Link do Arkusza Google</span><input id="la" placeholder="https://docs.google.com/spreadsheets/d/…"><small>Aplikacja nadpisuje w nim tylko zakładki „Rok” i „Dni” z numerem roku.</small></label><button class="btn w" id="lz">Zmień miejsce</button></details>
+  <details><summary>Przywróć starszą kopię</summary><div id="ls"><button class="btn w" id="lp">Pokaż kopie</button></div></details>
+  <details><summary>Odłącz ten telefon</summary><p>Dane w telefonie i na Dysku zostaną. Ustanie tylko automatyczny zapis.</p><button class="btn d w" id="od">Odłącz</button></details></div>`}
+function syncBind(){
+  konfBind();const on=(i,f)=>{const e=$(i);if(e)e.onclick=f};
+  on('#po',()=>connect($('#kp').value));
+  if($('#cp')){if(!skrypt)fetch('skrypt-google.txt').then(r=>r.ok?r.text():'').then(t=>skrypt=t).catch(()=>{});on('#cp',async()=>{try{if(!skrypt)throw 0;await navigator.clipboard.writeText(skrypt);toast('Skrypt skopiowany')}catch(e){open('skrypt-google.txt','_blank')}})}
+  on('#sn',async()=>{$('#sn').textContent='Zapisuję…';const r=await push();render();toast(r&&r.ok?'Zapisano na Dysku':sy.konf?'Najpierw wybierz, które dane zostają':sy.err||'Brak danych do zapisania')});
+  on('#lz',async()=>{const f=$('#lf').value.trim(),a=$('#la').value.trim();if(!f&&!a){toast('Wklej link do folderu lub arkusza');return}$('#lz').textContent='Sprawdzam…';const r=await call('miejsca',{folder:f,arkusz:a});if(!r.ok){$('#lz').textContent='Zmień miejsce';toast(errTxt(r));return}const rv=sy.rev;took(r);sy.rev=rv;sy.dirty=(sy.dirty||0)+1;saveSy();await push();render();toast(sy.err||'Zmieniono miejsce zapisu')});
+  on('#lp',async()=>{$('#lp').textContent='Szukam…';const r=await call('lista');if(!r.ok){toast(errTxt(r));render();return}$('#ls').innerHTML=r.kopie.length?r.kopie.map(k=>`<button class="btn w" style="margin-bottom:6px" data-kp="${esc(k.id)}">${esc(k.nazwa.replace(/^kopia-|\.json$/g,'').replace('-przed-zmiana',' (przed zmianą)'))}</button>`).join(''):'<p>Brak kopii.</p>';$$('[data-kp]').forEach(b=>b.onclick=()=>{if(confirm('Zastąpić obecne dane kopią '+b.textContent+'?'))pull(b.dataset.kp)})});
+  on('#od',()=>{if(confirm('Odłączyć ten telefon od kopii na Dysku?')){sy={};saveSy();render()}})}
+addEventListener('online',()=>auto());document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sy.dirty){clearTimeout(syT);push()}}else auto()});
+
 function dl(n,t,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
 
 function viewU(){
@@ -346,7 +419,7 @@ function viewU(){
   ${F('nocOd','Początek ośmiu godzin nocnych','Z regulaminu pracy, między 21:00 a 23:00.','type="time"')}</div>
   <h2>Podatki i urlop</h2><div class="card">${S('kup','Koszty uzyskania przychodu',[[250,'250 zł (praca w miejscu zamieszkania)'],[300,'300 zł (dojazd z innej miejscowości)']])}
   <label class="c"><input type="checkbox" data-k="pit2" ${s.pit2?'checked':''}><span>PIT-2 złożony u pracodawcy (300 zł miesięcznie mniej podatku)</span></label>${F('ppkE','PPK: Twoja wpłata (%)','0, jeśli nie uczestniczysz. Standardowo 2.')}${F('ppkF','PPK: wpłata pracodawcy (%)','Standardowo 1,5.')}${F('urlop','Urlop w roku (dni)',`Wykorzystane lub zaplanowane w ${y}: ${us}. Zostaje ${(+s.urlop||0)-us} (bez zaległego).`,'inputmode="numeric"')}</div>
-  <p class="mut">Dane są zapisane tylko w tym telefonie. Aplikacja nigdzie ich nie wysyła.</p>`;
+  <p class="mut">Dane są zapisane w tym telefonie, a po włączeniu kopii także na Twoim Dysku Google. Nigdzie indziej nie są wysyłane.</p>`;
   const re=()=>{save();const q=scrollY;viewU();scrollTo(0,q)};
   $$('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k;if(i.type==='checkbox')s[k]=i.checked;else if(['plan','nocOd','dzielnik','zus','zaokr'].includes(k))s[k]=i.value||C.DEF[k];else{const n=+i.value.replace(',','.');if(isNaN(n)||n<0){toast('Wpisz liczbę');i.value=x(s[k]);return}s[k]=n}re()});
   $$('[data-p]').forEach(i=>i.onchange=()=>{if(i.value){s.pensje[+i.dataset.p].od=i.value;save()}});
@@ -358,7 +431,7 @@ function go(t){tab=t;render();scrollTo(0,0)}
 $$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.t));
 $('#prev').onclick=()=>{if(--m<1){m=12;y--}render()};$('#next').onclick=()=>{if(++m>12){m=1;y++}render()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='m'&&!$('#dlg').open&&fr&&fr.length===1&&fr[0].auto)render()});
-render();
+render();auto();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker'in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

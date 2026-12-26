@@ -1,0 +1,127 @@
+/**
+ * Czas pracy: kopia zapasowa i arkusz na Twoim Dysku Google.
+ * 1. Wklej ten kod w script.google.com i zapisz.
+ * 2. Wybierz funkcję "start" i naciśnij Uruchom (raz).
+ * 3. Wdróż > Nowe wdrożenie > Aplikacja internetowa: wykonuj jako Ja, dostęp Każdy.
+ * Bez klucza (tworzy go funkcja start) nikt nie odczyta ani nie zapisze danych.
+ */
+const ILE_KOPII = 90;
+const P = () => PropertiesService.getScriptProperties();
+
+function start() {
+  const p = P();
+  if (!p.getProperty('KLUCZ')) p.setProperty('KLUCZ', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  if (!p.getProperty('FOLDER')) p.setProperty('FOLDER', DriveApp.createFolder('Czas pracy').getId());
+  const folder = DriveApp.getFolderById(p.getProperty('FOLDER'));
+  if (!p.getProperty('ARKUSZ')) {
+    const a = SpreadsheetApp.create('Czas pracy - zestawienie');
+    a.getSheets()[0].setName('Informacja').getRange(1, 1).setValue('Ten arkusz uzupełnia aplikacja Czas pracy. Zakładki „Rok” i „Dni” są nadpisywane, własne notatki rób w innych.');
+    DriveApp.getFileById(a.getId()).moveTo(folder);
+    p.setProperty('ARKUSZ', a.getId());
+  }
+  if (!p.getProperty('POLACZENIE')) {
+    const c = SpreadsheetApp.create('Czas pracy - POLACZENIE (nie udostepniaj)');
+    c.getSheets()[0].setName('Połączenie').getRange(1, 1, 5, 2).setValues([
+      ['Kod do odzyskania danych. Nie udostępniaj tego pliku.', ''],
+      ['1. Tu wklej adres aplikacji internetowej (z okna Wdróż):', ''],
+      ['2. Klucz (nie zmieniaj):', p.getProperty('KLUCZ')],
+      ['3. KOD POŁĄCZENIA, skopiuj go do aplikacji:', ''],
+      ['Nowy telefon: otwórz aplikację, zakładka Kopia, wklej kod i naciśnij Połącz.', '']]);
+    c.getSheets()[0].getRange(4, 2).setFormula('=B2&"|"&B3');
+    c.getSheets()[0].setColumnWidth(1, 420).setColumnWidth(2, 620);
+    DriveApp.getFileById(c.getId()).moveTo(folder);
+    p.setProperty('POLACZENIE', c.getId());
+  }
+  console.log('Gotowe. Folder: ' + folder.getUrl());
+  console.log('Plik z kodem połączenia: ' + SpreadsheetApp.openById(p.getProperty('POLACZENIE')).getUrl());
+}
+
+function doGet() { return ContentService.createTextOutput('Skrypt aplikacji Czas pracy działa.'); }
+
+function doPost(e) {
+  let w;
+  try {
+    const q = JSON.parse(e.postData.contents), klucz = P().getProperty('KLUCZ');
+    if (!klucz || q.k !== klucz) w = { ok: false, err: 'klucz' };
+    else {
+      const lock = LockService.getScriptLock(); lock.waitLock(25000);
+      try { w = { info: info_, push: push_, pull: pull_, lista: lista_, miejsca: miejsca_ }[q.op](q); }
+      finally { lock.releaseLock(); }
+    }
+  } catch (x) { w = { ok: false, err: 'blad', opis: String(x && x.message || x) }; }
+  return ContentService.createTextOutput(JSON.stringify(w)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function stan_() {
+  const p = P().getProperties();
+  return { rev: p.REV || '', kiedy: p.KIEDY || '', n: +p.N || 0 };
+}
+function folder_() {
+  const f = DriveApp.getFolderById(P().getProperty('FOLDER'));
+  if (f.isTrashed()) throw new Error('Folder na kopie jest w koszu. Wskaż inny folder.');
+  return f;
+}
+function info_() {
+  const f = folder_(), a = DriveApp.getFileById(P().getProperty('ARKUSZ'));
+  return Object.assign({ ok: true, folder: f.getUrl(), folderNazwa: f.getName(), arkusz: a.getUrl(), arkuszNazwa: a.getName() }, stan_());
+}
+function plik_(f, nazwa) { const i = f.getFilesByName(nazwa); return i.hasNext() ? i.next() : null; }
+function zapisz_(f, nazwa, tresc) { const x = plik_(f, nazwa); if (x) x.setContent(tresc); else f.createFile(nazwa, tresc, 'application/json'); }
+
+function push_(q) {
+  const s = stan_(), f = folder_(), p = P();
+  if (!q.force && ((s.rev && q.base !== s.rev) || (q.n === 0 && s.n > 0))) return Object.assign({ ok: false, err: 'konflikt' }, s);
+  const d = JSON.parse(q.data); if (!d || !d.days || !d.st) throw new Error('Niepełne dane');
+  const strefa = Session.getScriptTimeZone(), teraz = new Date(), stary = plik_(f, 'kopia-najnowsza.json');
+  if (stary && (q.force || q.n < s.n)) f.createFile('kopia-' + Utilities.formatDate(teraz, strefa, 'yyyy-MM-dd-HHmmss') + '-przed-zmiana.json', stary.getBlob().getDataAsString('UTF-8'), 'application/json');
+  zapisz_(f, 'kopia-najnowsza.json', q.data);
+  zapisz_(f, 'kopia-' + Utilities.formatDate(teraz, strefa, 'yyyy-MM-dd') + '.json', q.data);
+  const rev = Utilities.getUuid();
+  p.setProperties({ REV: rev, KIEDY: teraz.toISOString(), N: String(q.n) });
+  kopie_(f).slice(ILE_KOPII).forEach(x => x.setTrashed(true));
+  let arkuszErr = '';
+  try { arkusz_(q.tab || []); } catch (x) { arkuszErr = String(x && x.message || x); }
+  return Object.assign({ arkuszErr: arkuszErr }, info_bezp_());
+}
+function info_bezp_() { try { return info_(); } catch (x) { return Object.assign({ ok: true }, stan_()); } }
+
+function kopie_(f) {
+  const o = [], i = f.getFiles();
+  while (i.hasNext()) { const x = i.next(); if (/^kopia-\d{4}-\d\d-\d\d.*\.json$/.test(x.getName())) o.push(x); }
+  return o.sort((a, b) => a.getName() < b.getName() ? 1 : -1);
+}
+function lista_() { return { ok: true, kopie: kopie_(folder_()).map(x => ({ id: x.getId(), nazwa: x.getName() })) }; }
+function pull_(q) {
+  const f = folder_(), x = q.id ? kopie_(f).filter(z => z.getId() === q.id)[0] : plik_(f, 'kopia-najnowsza.json');
+  if (!x) return { ok: false, err: 'brak' };
+  return Object.assign({}, info_bezp_(), { data: x.getBlob().getDataAsString('UTF-8') });
+}
+function miejsca_(q) {
+  const p = P(), id = (t, r) => { const m = String(t).match(r); return m ? m[1] : ''; };
+  if (q.folder) {
+    const i = id(q.folder, /folders\/([\w-]+)/); if (!i) throw new Error('To nie jest link do folderu na Dysku');
+    const f = DriveApp.getFolderById(i); f.getName(); p.setProperty('FOLDER', i);
+  }
+  if (q.arkusz) {
+    const i = id(q.arkusz, /spreadsheets\/d\/([\w-]+)/); if (!i) throw new Error('To nie jest link do Arkusza Google');
+    SpreadsheetApp.openById(i).getName(); p.setProperty('ARKUSZ', i);
+  }
+  return info_();
+}
+
+/* Typy kolumn: d data, t tekst, h godziny, z kwota, n liczba */
+function arkusz_(tab) {
+  const a = SpreadsheetApp.openById(P().getProperty('ARKUSZ')), F = { d: 'dd.MM.yyyy', t: '@', h: '0.00', z: '#,##0.00', n: '0' };
+  tab.forEach(t => {
+    const s = a.getSheetByName(t.nazwa) || a.insertSheet(t.nazwa), n = t.kol.length;
+    s.clearContents();
+    const w = [t.kol.map(k => k[0])].concat(t.w.map(r => r.map((v, i) => {
+      if (v === '' || v === null) return '';
+      if (t.kol[i][1] === 'd') { const c = v.split('-'); return new Date(+c[0], c[1] - 1, +c[2], 12); }
+      return t.kol[i][1] === 't' && /^[=+@-]/.test(v) ? "'" + v : v;
+    })));
+    if (t.w.length) t.kol.forEach((k, i) => s.getRange(2, i + 1, t.w.length, 1).setNumberFormat(F[k[1]]));
+    s.getRange(1, 1, w.length, n).setValues(w);
+    s.getRange(1, 1, 1, n).setFontWeight('bold').setWrap(true); s.setFrozenRows(1);
+  });
+}

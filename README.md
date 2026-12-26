@@ -1,7 +1,7 @@
 # Czas pracy
 
 Prywatna ewidencja czasu pracy i orientacyjne wyliczenie wypłaty. Działa w przeglądarce, także bez internetu.
-Dane są zapisywane tylko w telefonie. Repozytorium zawiera sam kod.
+Dane są zapisywane w telefonie, a po włączeniu kopii także na prywatnym Dysku Google. Repozytorium zawiera sam kod.
 
 ## Instalacja na GitHub Pages
 
@@ -17,12 +17,21 @@ Dane są zapisywane tylko w telefonie. Repozytorium zawiera sam kod.
 
 Najpierw dodaj skrót, a dopiero potem wpisuj dane. Na iPhonie aplikacja ze skrótu ma osobną pamięć.
 
+## Automatyczna kopia na Dysku Google
+
+Instrukcja jest w aplikacji: **Kopia > Pierwsza konfiguracja**. Skrypt `skrypt-google.txt` działa na koncie właściciela danych. Klucz powstaje dopiero po uruchomieniu funkcji `start` i nie ma go w repozytorium.
+
+- Zapis następuje po każdej zmianie i przy pierwszym otwarciu aplikacji danego dnia.
+- Na Dysku zostaje ostatnich 90 kopii.
+- Odzyskanie danych: otwórz aplikację na nowym telefonie, wklej kod połączenia z pliku „POLACZENIE” i naciśnij **Połącz**.
+
 ## Jak liczy
 
 - Wymiar czasu pracy: art. 130 Kodeksu pracy, pełny etat, poniedziałek–piątek, okres rozliczeniowy 1 miesiąc.
 - Nadgodziny ze zlecenia: netto z umowy ÷ liczba godzin × mnożnik z Ustawień.
 - Brutto z umowy o pracę jest odtwarzane z kwoty netto. Porównaj je z umową.
 - L4: 80% podstawy z bieżącej pensji (nie ze średniej z 12 miesięcy), pierwsze 33 dni w roku jako wynagrodzenie chorobowe.
+- Podatek w wypłacie liczony jest tylko stawką 12%. Dopłata za drugi próg (120 000 zł dochodu z obu umów) jest pokazana osobno, miesiąc po miesiącu.
 - Stawki roczne: 2025, 2026 i 2027. Na kolejne lata trzeba je dopisać w `index.html` (stała `PAR`).
 - Nie uwzględnia ulg podatkowych (np. PIT-0), potrąceń komorniczych ani podwójnego dodatku za niedzielę według stanowiska PIP.
 
