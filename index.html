@@ -100,7 +100,7 @@ const Core = (() => {
   };
   const DEF = {
     pensje: [], kup: 250, pit2: true, ppkE: 0, ppkF: 0, dzielnik: 'nom', dzielnikH: 168,
-    mW: 1.5, mS: 2, mN: 2, zus: 'zdr', zaokr: 'n30', przerwa: 0, plan: '', nocOd: '22:00', urlop: 26, dodatek: 0
+    mW: 1.5, mS: 2, mN: 2, zus: 'zdr', zaokr: 'm30', nocOd: '22:00', urlop: 26, dodatek: 0
   };
 
   /* ---------- jeden dzień ---------- */
@@ -114,24 +114,17 @@ const Core = (() => {
       (e.in || []).forEach(([a, b], i) => {
         if (!a || !b) { r.open = true; return; }
         let A = toMin(a), B = toMin(b);
-        if (i === 0 && st.plan && k0 === 'work') { const P = toMin(st.plan); if (A < P && P - A <= 60) A = P; }
         if (B <= A && b !== a && toMin(b) <= toMin(a)) B += 1440;
         for (let t = A; t < B; t++) f.push(((t % 1440) - n0 + 1440) % 1440 < 480 ? 1 : 0);
       });
-      if (+st.przerwa && f.length > 360) f.splice(240, +st.przerwa);
     }
     r.worked = f.length; if (!f.length) return r;
     r.night = f.reduce((a, b) => a + b, 0);
     let k = k0; if (k === 'work' && (r.abs === 'OD' || r.abs === 'WS')) k = 'sat';
-    /* n30: do najbliższych 30 minut (od 15 minut w górę) */
-    const step = +st.zaokr || 1, cut = a => {
-      if (st.zaokr !== 'n30') return a.slice(0, Math.floor(a.length / step) * step);
-      const n = Math.floor((a.length + 15) / 30) * 30; return a.concat(new Array(Math.max(0, n - a.length)).fill(0)).slice(0, n);
-    };
     if (k === 'work') {
-      const o = cut(f.slice(480)); r.wd = o.length; const n = o.reduce((a, b) => a + b, 0); r.s100 = n; r.s50 = o.length - n;
+      const o = f.slice(480); r.wd = o.length; const n = o.reduce((a, b) => a + b, 0); r.s100 = n; r.s50 = o.length - n;
     } else {
-      const all = cut(f), a = all.slice(0, 480), b = all.slice(480), first = e.off ? 0 : a.length;
+      const all = f, a = all.slice(0, 480), b = all.slice(480), first = e.off ? 0 : a.length;
       if (e.off) r.comp = a.length;
       const n = b.reduce((x, y) => x + y, 0);
       if (k === 'sat') { r.sat = first + b.length; r.s100 = first + n; r.s50 = b.length - n; }
@@ -149,7 +142,13 @@ const Core = (() => {
       if (r.abs && (r.abs === 'L4' || r.kind === 'work')) { t.abs[r.abs] = (t.abs[r.abs] || 0) + 1; if (r.kind === 'work' && r.abs !== 'WS') t.absH += 8; }
       if (r.kind === 'hol' && dow(s) === 6) t.satHol.push(s);
     }
-    t.ot = t.wd + t.sat + t.sun; return t;
+    t.ot = t.otDok = t.wd + t.sat + t.sun;
+    /* suma miesiąca do najbliższej pół godziny; różnica trafia do dni roboczych, a gdy ich nie ma, do sobót lub niedziel */
+    if (st.zaokr === 'm30' && t.ot) {
+      const R = Math.floor((t.ot + 15) / 30) * 30, k = t.wd + R - t.ot >= 0 && t.wd ? 'wd' : t.sat >= t.sun ? 'sat' : 'sun', q = k === 'wd' && t.s50 + R - t.ot >= 0 ? 's50' : 's100';
+      t[k] += R - t.ot; t[q] += R - t.ot; t.ot = R;
+    }
+    return t;
   }
 
   /* ---------- płace ---------- */
@@ -221,7 +220,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const MN=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'],MG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'],DN=['nd','pn','wt','śr','cz','pt','so'],DL=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
 const zl=x=>(Object.is(C.r2(x),-0)?0:C.r2(x)).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true})+' zł';
 const hm=m=>Math.floor(m/60)+':'+C.p2(Math.round(m%60)),now=()=>{const d=new Date();return{d:C.iso(d.getFullYear(),d.getMonth()+1,d.getDate()),t:C.p2(d.getHours())+':'+C.p2(d.getMinutes())}};
-const clean=o=>{const s={...C.DEF,...(o&&o.st||{})};if(o&&o.st&&!o.st.z2&&!+o.st.zaokr)s.zaokr='n30';s.z2=1;return{days:o&&o.days||{},st:s,paid:o&&o.paid||{},inny:o&&o.inny||{},bak:o&&o.bak||''}};
+const clean=o=>{const s={...C.DEF,...(o&&o.st||{})};if(!s.z3||!['m30','0',0].includes(s.zaokr))s.zaokr='m30';s.z3=1;delete s.z2;delete s.plan;delete s.przerwa;return{days:o&&o.days||{},st:s,paid:o&&o.paid||{},inny:o&&o.inny||{},bak:o&&o.bak||''}};
 let db,storeOK=true;try{db=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){db=clean(null);storeOK=false}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));storeOK=true}catch(e){storeOK=false;toast('Nie udało się zapisać danych w telefonie')}touch()};
 let tab='m',y=+now().d.slice(0,4),m=+now().d.slice(5,7),fr=null,tt;
@@ -259,19 +258,18 @@ function absDlg(){const D=$('#dlg'),t=now().d;D.innerHTML=`<h2>Urlop lub inna ni
 function viewM(){
   const t=C.month(y,m,db.days,db.st),H=C.holidays(y),td=now().d;
   const miss=Object.keys(t.days).filter(s=>s<=C.addD(td,-1)&&t.days[s].kind==='work'&&!t.days[s].worked&&!t.days[s].abs&&!t.days[s].open);
-  let h=`<div class="card" id="fm"></div><h2>${MN[m-1]} ${y}</h2><div class="stats"><div><b>${hm(t.worked)}</b>przepracowane</div><div><b>${t.nom}:00</b>wymiar miesiąca</div><div class="o"><b>${hm(t.ot)}</b>nadgodziny</div></div>`;
+  let h=`<div class="card" id="fm"></div><h2>${MN[m-1]} ${y}</h2><div class="stats"><div><b>${hm(t.worked)}</b>przepracowane</div><div><b>${t.nom}:00</b>wymiar miesiąca</div><div class="o"><b>${hm(t.ot)}</b>nadgodziny${t.ot!==t.otDok?`<br>dokładnie ${hm(t.otDok)}`:''}</div></div>`;
   if(!C.pensja(db.st,y,m))h+=`<p class="note">Podaj kwotę netto z umowy w Ustawieniach, żeby zobaczyć wyliczenie wypłaty.</p>`;
   if(t.open.length)h+=`<p class="note">Brak pary wejście–wyjście: ${t.open.map(nice).join(', ')}. Te odbicia nie są liczone.</p>`;
   if(miss.length&&Object.keys(db.days).length)h+=`<p class="mut">Dni robocze bez wpisu: ${miss.map(nice).join(', ')}</p>`;
   if(t.satHol.length&&!t.abs.WS)h+=`<p class="mut">${t.satHol.map(s=>nice(s)+' ('+H[s]+')').join(', ')} wypada w sobotę. Należy się za to inny dzień wolny. Oznacz go jako „${C.ABS.WS}”.</p>`;
-  if(db.st.plan){const cu=C.month(y,m,db.days,{...db.st,plan:''}).worked-t.worked;if(cu>0)h+=`<div class="note">Czas przed ${esc(db.st.plan)} nie jest liczony. W tym miesiącu to ${hm(cu)} h mniej.<button class="btn w" id="np" style="margin-top:8px">Licz od faktycznego wejścia</button></div>`}
   h+=syncBanner();h+='<h2>Dni</h2><div class="list">';
   for(const s in t.days){const r=t.days[s],e=db.days[s],ot=r.wd+r.sat+r.sun,times=e&&e.in&&e.in.length?e.in.map(q=>(q[0]||'?')+'–'+(q[1]||'?')).join(', '):'';
     h+=`<button class="day num ${r.kind!=='work'?'x':''} ${s===td?'t':''}" data-d="${s}"><span class="dn"><b>${+s.slice(8)}</b><small>${DN[C.dow(s)]}</small></span><span>
     ${H[s]?`<span class="lab">${H[s]}</span>`:''}${r.abs?`<span class="lab a">${C.ABS[r.abs]}</span>`:''}${times?`<span class="lab ${r.open?'e':''}">${times}${r.open?' brak odbicia':''}</span>`:''}${bar(e,r)}${r.comp?'<span class="lab">odebrane dniem wolnym</span>':''}${e&&e.note?`<span class="lab">${esc(e.note)}</span>`:''}</span>
     <span class="h">${r.worked?hm(r.worked):''}${ot?`<small>+${hm(ot)}</small>`:''}</span></button>`}
   h+='</div>';$('#v').innerHTML=h;
-  drawF();konfBind();if($('#np'))$('#np').onclick=()=>{db.st.plan='';save();render();toast('Liczę każdą minutę od wejścia')};
+  drawF();konfBind();
   $$('.day').forEach(b=>b.onclick=()=>edit(b.dataset.d));
 }
 
@@ -415,14 +413,12 @@ function viewU(){
   <h2>Nadgodziny ze zlecenia</h2><div class="card">${S('dzielnik','Stawka godzinowa to kwota netto podzielona przez',[['nom','wymiar godzin w danym miesiącu'],['st','stałą liczbę godzin']])}${s.dzielnik==='st'?F('dzielnikH','Stała liczba godzin'):''}
   ${F('mW','Mnożnik w dni robocze','1,5 oznacza stawkę i dodatek 50%. Wpisz 1, jeśli dostajesz zwykłą stawkę.')}${F('mS','Mnożnik w soboty')}${F('mN','Mnożnik w niedziele i święta')}
   ${S('zus','Składki od zlecenia',[['zdr','tylko zdrowotna'],['pelne','społeczne i zdrowotna']],'Przy etacie z co najmniej płacą minimalną zwykle tylko zdrowotna. Sprawdzisz to na rachunku albo w eZUS.')}</div>
-  <h2>Liczenie czasu</h2><div class="card">${F('plan','Planowy początek pracy','Zostaw puste, jeśli liczy się cały czas od wejścia. Po wpisaniu godziny wcześniejsze minuty (do 60) nie są liczone.','type="time"')}
-  ${S('zaokr','Zaokrąglanie nadgodzin w każdym dniu',[['n30','do najbliższej pół godziny'],[0,'co do minuty'],[15,'w dół do 15 minut'],[30,'w dół do 30 minut'],[60,'w dół do pełnej godziny']],'Do najbliższej pół godziny: poniżej 15 minut w dół, od 15 minut w górę.')}${F('przerwa','Przerwa niewliczana do czasu pracy (minuty)','Ustawowa przerwa 15 minut jest płatna, więc zwykle 0.','inputmode="numeric"')}
-  ${F('nocOd','Początek ośmiu godzin nocnych','Z regulaminu pracy, między 21:00 a 23:00.','type="time"')}</div>
+  <h2>Liczenie czasu</h2><div class="card">${S('zaokr','Zaokrąglanie nadgodzin',[['m30','suma miesiąca do najbliższej pół godziny'],[0,'co do minuty']],'Czas pracy zawsze liczy się od wejścia do wyjścia. Zaokrąglana jest dopiero suma: poniżej 15 minut w dół, od 15 minut w górę.')}${F('nocOd','Początek ośmiu godzin nocnych','Z regulaminu pracy, między 21:00 a 23:00.','type="time"')}</div>
   <h2>Podatki i urlop</h2><div class="card">${S('kup','Koszty uzyskania przychodu',[[250,'250 zł (praca w miejscu zamieszkania)'],[300,'300 zł (dojazd z innej miejscowości)']])}
   <label class="c"><input type="checkbox" data-k="pit2" ${s.pit2?'checked':''}><span>PIT-2 złożony u pracodawcy (300 zł miesięcznie mniej podatku)</span></label>${F('ppkE','PPK: Twoja wpłata (%)','0, jeśli nie uczestniczysz. Standardowo 2.')}${F('ppkF','PPK: wpłata pracodawcy (%)','Standardowo 1,5.')}${F('urlop','Urlop w roku (dni)',`Wykorzystane lub zaplanowane w ${y}: ${us}. Zostaje ${(+s.urlop||0)-us} (bez zaległego).`,'inputmode="numeric"')}</div>
   <p class="mut">Dane są zapisane w tym telefonie, a po włączeniu kopii także na Twoim Dysku Google. Nigdzie indziej nie są wysyłane.</p>`;
   const re=()=>{save();const q=scrollY;viewU();scrollTo(0,q)};
-  $$('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k;if(i.type==='checkbox')s[k]=i.checked;else if(['plan','nocOd','dzielnik','zus','zaokr'].includes(k))s[k]=i.value||C.DEF[k];else{const n=+i.value.replace(',','.');if(isNaN(n)||n<0){toast('Wpisz liczbę');i.value=x(s[k]);return}s[k]=n}re()});
+  $$('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k;if(i.type==='checkbox')s[k]=i.checked;else if(['nocOd','dzielnik','zus','zaokr'].includes(k))s[k]=i.value||C.DEF[k];else{const n=+i.value.replace(',','.');if(isNaN(n)||n<0){toast('Wpisz liczbę');i.value=x(s[k]);return}s[k]=n}re()});
   $$('[data-p]').forEach(i=>i.onchange=()=>{if(i.value){s.pensje[+i.dataset.p].od=i.value;save()}});
   $$('[data-n]').forEach(i=>i.onchange=()=>{const n=+i.value.replace(/\s/g,'').replace(',','.');if(!(n>=0)){toast('Wpisz kwotę');return}s.pensje[+i.dataset.n].netto=n;save()});
   $$('[data-r]').forEach(b=>b.onclick=()=>{s.pensje.splice(+b.dataset.r,1);re()});$('#ap').onclick=()=>{s.pensje.push({od:s.pensje.length?mk():y+'-01',netto:''});re();const a=$$('[data-n]');a[a.length-1].focus()};
