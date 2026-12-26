@@ -264,13 +264,14 @@ function viewM(){
   if(t.open.length)h+=`<p class="note">Brak pary wejście–wyjście: ${t.open.map(nice).join(', ')}. Te odbicia nie są liczone.</p>`;
   if(miss.length&&Object.keys(db.days).length)h+=`<p class="mut">Dni robocze bez wpisu: ${miss.map(nice).join(', ')}</p>`;
   if(t.satHol.length&&!t.abs.WS)h+=`<p class="mut">${t.satHol.map(s=>nice(s)+' ('+H[s]+')').join(', ')} wypada w sobotę. Należy się za to inny dzień wolny. Oznacz go jako „${C.ABS.WS}”.</p>`;
+  if(db.st.plan){const cu=C.month(y,m,db.days,{...db.st,plan:''}).worked-t.worked;if(cu>0)h+=`<div class="note">Czas przed ${esc(db.st.plan)} nie jest liczony. W tym miesiącu to ${hm(cu)} h mniej.<button class="btn w" id="np" style="margin-top:8px">Licz od faktycznego wejścia</button></div>`}
   h+=syncBanner();h+='<h2>Dni</h2><div class="list">';
   for(const s in t.days){const r=t.days[s],e=db.days[s],ot=r.wd+r.sat+r.sun,times=e&&e.in&&e.in.length?e.in.map(q=>(q[0]||'?')+'–'+(q[1]||'?')).join(', '):'';
     h+=`<button class="day num ${r.kind!=='work'?'x':''} ${s===td?'t':''}" data-d="${s}"><span class="dn"><b>${+s.slice(8)}</b><small>${DN[C.dow(s)]}</small></span><span>
     ${H[s]?`<span class="lab">${H[s]}</span>`:''}${r.abs?`<span class="lab a">${C.ABS[r.abs]}</span>`:''}${times?`<span class="lab ${r.open?'e':''}">${times}${r.open?' brak odbicia':''}</span>`:''}${bar(e,r)}${r.comp?'<span class="lab">odebrane dniem wolnym</span>':''}${e&&e.note?`<span class="lab">${esc(e.note)}</span>`:''}</span>
     <span class="h">${r.worked?hm(r.worked):''}${ot?`<small>+${hm(ot)}</small>`:''}</span></button>`}
   h+='</div>';$('#v').innerHTML=h;
-  drawF();konfBind();
+  drawF();konfBind();if($('#np'))$('#np').onclick=()=>{db.st.plan='';save();render();toast('Liczę każdą minutę od wejścia')};
   $$('.day').forEach(b=>b.onclick=()=>edit(b.dataset.d));
 }
 
@@ -414,7 +415,7 @@ function viewU(){
   <h2>Nadgodziny ze zlecenia</h2><div class="card">${S('dzielnik','Stawka godzinowa to kwota netto podzielona przez',[['nom','wymiar godzin w danym miesiącu'],['st','stałą liczbę godzin']])}${s.dzielnik==='st'?F('dzielnikH','Stała liczba godzin'):''}
   ${F('mW','Mnożnik w dni robocze','1,5 oznacza stawkę i dodatek 50%. Wpisz 1, jeśli dostajesz zwykłą stawkę.')}${F('mS','Mnożnik w soboty')}${F('mN','Mnożnik w niedziele i święta')}
   ${S('zus','Składki od zlecenia',[['zdr','tylko zdrowotna'],['pelne','społeczne i zdrowotna']],'Przy etacie z co najmniej płacą minimalną zwykle tylko zdrowotna. Sprawdzisz to na rachunku albo w eZUS.')}</div>
-  <h2>Liczenie czasu</h2><div class="card">${F('plan','Planowy początek pracy','Wcześniejsze odbicie (do 60 minut) nie zrobi nadgodzin. Zostaw puste, jeśli liczy się każda minuta.','type="time"')}
+  <h2>Liczenie czasu</h2><div class="card">${F('plan','Planowy początek pracy','Zostaw puste, jeśli liczy się cały czas od wejścia. Po wpisaniu godziny wcześniejsze minuty (do 60) nie są liczone.','type="time"')}
   ${S('zaokr','Zaokrąglanie nadgodzin w każdym dniu',[['n30','do najbliższej pół godziny'],[0,'co do minuty'],[15,'w dół do 15 minut'],[30,'w dół do 30 minut'],[60,'w dół do pełnej godziny']],'Do najbliższej pół godziny: poniżej 15 minut w dół, od 15 minut w górę.')}${F('przerwa','Przerwa niewliczana do czasu pracy (minuty)','Ustawowa przerwa 15 minut jest płatna, więc zwykle 0.','inputmode="numeric"')}
   ${F('nocOd','Początek ośmiu godzin nocnych','Z regulaminu pracy, między 21:00 a 23:00.','type="time"')}</div>
   <h2>Podatki i urlop</h2><div class="card">${S('kup','Koszty uzyskania przychodu',[[250,'250 zł (praca w miejscu zamieszkania)'],[300,'300 zł (dojazd z innej miejscowości)']])}
