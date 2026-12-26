@@ -100,7 +100,7 @@ const Core = (() => {
   };
   const DEF = {
     pensje: [], kup: 250, pit2: true, ppkE: 0, ppkF: 0, dzielnik: 'nom', dzielnikH: 168,
-    mW: 1.5, mS: 2, mN: 2, zus: 'zdr', zaokr: 0, przerwa: 0, plan: '', nocOd: '22:00', urlop: 26
+    mW: 1.5, mS: 2, mN: 2, zus: 'zdr', zaokr: 'n30', przerwa: 0, plan: '', nocOd: '22:00', urlop: 26
   };
 
   /* ---------- jeden dzień ---------- */
@@ -123,7 +123,11 @@ const Core = (() => {
     r.worked = f.length; if (!f.length) return r;
     r.night = f.reduce((a, b) => a + b, 0);
     let k = k0; if (k === 'work' && (r.abs === 'OD' || r.abs === 'WS')) k = 'sat';
-    const step = +st.zaokr || 1, cut = a => a.slice(0, Math.floor(a.length / step) * step);
+    /* n30: do najbliższych 30 minut (od 15 minut w górę) */
+    const step = +st.zaokr || 1, cut = a => {
+      if (st.zaokr !== 'n30') return a.slice(0, Math.floor(a.length / step) * step);
+      const n = Math.floor((a.length + 15) / 30) * 30; return a.concat(new Array(Math.max(0, n - a.length)).fill(0)).slice(0, n);
+    };
     if (k === 'work') {
       const o = cut(f.slice(480)); r.wd = o.length; const n = o.reduce((a, b) => a + b, 0); r.s100 = n; r.s50 = o.length - n;
     } else {
@@ -216,7 +220,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'
 const MN=['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'],MG=['stycznia','lutego','marca','kwietnia','maja','czerwca','lipca','sierpnia','września','października','listopada','grudnia'],DN=['nd','pn','wt','śr','cz','pt','so'],DL=['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
 const zl=x=>(Object.is(C.r2(x),-0)?0:C.r2(x)).toLocaleString('pl-PL',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true})+' zł';
 const hm=m=>Math.floor(m/60)+':'+C.p2(Math.round(m%60)),now=()=>{const d=new Date();return{d:C.iso(d.getFullYear(),d.getMonth()+1,d.getDate()),t:C.p2(d.getHours())+':'+C.p2(d.getMinutes())}};
-const clean=o=>{const s={...C.DEF,...(o&&o.st||{})};return{days:o&&o.days||{},st:s,paid:o&&o.paid||{},inny:o&&o.inny||{},bak:o&&o.bak||''}};
+const clean=o=>{const s={...C.DEF,...(o&&o.st||{})};if(o&&o.st&&!o.st.z2&&!+o.st.zaokr)s.zaokr='n30';s.z2=1;return{days:o&&o.days||{},st:s,paid:o&&o.paid||{},inny:o&&o.inny||{},bak:o&&o.bak||''}};
 let db,storeOK=true;try{db=clean(JSON.parse(localStorage.getItem(KEY)))}catch(e){db=clean(null);storeOK=false}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));storeOK=true}catch(e){storeOK=false;toast('Nie udało się zapisać danych w telefonie')}};
 let tab='m',y=+now().d.slice(0,4),m=+now().d.slice(5,7),fr=null,tt;
@@ -295,15 +299,15 @@ function viewP(){
   const v=$('#v');if(!C.pensja(db.st,y,m)){v.innerHTML=`<div class="card"><h2 style="margin-top:0">Brakuje kwoty z umowy</h2><p>Wpisz w Ustawieniach miesięczne wynagrodzenie netto i miesiąc, od którego obowiązuje.</p><button class="btn p" id="go">Otwórz ustawienia</button></div>`;$('#go').onclick=()=>go('u');return}
   const p=C.pay(y,m,db.days,db.st,db.inny[y]),b=p.base,L=p.law,pd=db.paid[mk()]||{},x=n=>String(n).replace('.',',');
   const num=k=>pd[k]===''||pd[k]==null?null:+pd[k],df=(a,e)=>a==null?'':Math.abs(a-e)<.015?'zgodne':(a>e?'+':'−')+zl(Math.abs(a-e));
-  const both=num('u')!=null||num('z')!=null,sum=C.r2((num('u')||0)+(num('z')||0));let yo=0;for(let i=1;i<=m;i++)yo+=C.month(y,i,db.days,db.st).ot;
+  const both=num('u')!=null||num('z')!=null,zn=num('z')==null?null:C.r2(num('z')-(num('d')||0)),sum=C.r2((num('u')||0)+(zn||0));let yo=0;for(let i=1;i<=m;i++)yo+=C.month(y,i,db.days,db.st).ot;
   const ab=Object.entries(p.t.abs).map(([k,n])=>`${C.ABS[k]}: ${n} dni`).join('<br>');
   const why=p.full-b.netto>=1?`<p class="mut">Nieobecności obniżają netto o ${zl(p.full-b.netto)}.</p>`:'',yr=p.rok[m-1].cum,ov=p.rok.filter(q=>q.dop>0);
   v.innerHTML=`<div class="card"><span class="mut">Powinno wpłynąć za ${MN[m-1].toLowerCase()}, netto</span><div class="big">${zl(p.razem)}</div>
   <table>${tr('Umowa o pracę',zl(b.netto))}${tr('Umowa zlecenia (nadgodziny)',zl(p.otNet),'',hm(p.t.ot)+' h')}</table></div>
   ${p.t.open.length?`<p class="note">Są dni bez pary wejście–wyjście (${p.t.open.map(nice).join(', ')}). Wynik jest zaniżony.</p>`:''}
   ${C.parKnown(y)?'':`<p class="note">Aplikacja nie ma stawek na ${y} r. i liczy według najbliższego znanego roku.</p>`}
-  <h2>Kontrola przelewów</h2><div class="card"><label class="f"><span>Otrzymano z umowy o pracę (netto)</span><input id="pu" inputmode="decimal" value="${num('u')==null?'':x(pd.u)}"></label><label class="f"><span>Otrzymano z umowy zlecenia (netto)</span><input id="pz" inputmode="decimal" value="${num('z')==null?'':x(pd.z)}"></label>
-  ${both?`<table>${num('u')!=null?tr('Różnica: umowa o pracę',df(num('u'),b.netto)):''}${num('z')!=null?tr('Różnica: umowa zlecenia',df(num('z'),p.otNet)):''}${num('u')!=null&&num('z')!=null?tr('Razem',df(sum,p.razem),'s'):''}</table>`:'<p class="mut">Wpisz kwoty z konta, a aplikacja pokaże różnicę.</p>'}</div>
+  <h2>Kontrola przelewów</h2><div class="card"><label class="f"><span>Otrzymano z umowy o pracę (netto)</span><input id="pu" inputmode="decimal" value="${num('u')==null?'':x(pd.u)}"></label><label class="f"><span>Otrzymano z umowy zlecenia (cały przelew)</span><input id="pz" inputmode="decimal" value="${num('z')==null?'':x(pd.z)}"></label><label class="f"><span>W tym delegacja</span><input id="pd" inputmode="decimal" value="${num('d')==null?'':x(pd.d)}" placeholder="0"><small>Zostanie odjęta przed porównaniem z nadgodzinami.</small></label>
+  ${both?`<table>${num('u')!=null?tr('Różnica: umowa o pracę',df(num('u'),b.netto)):''}${num('z')!=null?tr(num('d')?'Różnica: zlecenie bez delegacji':'Różnica: umowa zlecenia',df(zn,p.otNet)):''}${num('u')!=null&&num('z')!=null?tr('Razem',df(sum,p.razem),'s'):''}</table>`:'<p class="mut">Wpisz kwoty z konta, a aplikacja pokaże różnicę.</p>'}</div>
   <h2>Nadgodziny według ustaleń</h2><div class="card"><table>${tr('Stawka godzinowa netto',zl(p.sn),'',`${zl(p.net0)} ÷ ${x(p.div)} godz.`)}${p.parts.map(q=>tr(q.n,zl(q.kw),'',`${hm(q.min)} × ${x(q.x)}`)).join('')}${tr('Razem netto',zl(p.otNet),'s')}</table>
   ${p.otNet?`<details><summary>Zlecenie: od brutto do netto</summary><table>${tr('Brutto',zl(p.zl.brutto))}${p.zl.soc?tr('Składki społeczne',zl(-p.zl.soc)):''}${tr('Składka zdrowotna',zl(-p.zl.zdr))}${tr('Zaliczka na podatek',zl(-p.zl.pit))}${tr('Netto',zl(p.zl.netto),'s')}</table></details>`:''}</div>
   <h2>Umowa o pracę</h2><div class="card"><table>${tr('Brutto',zl(b.brutto),'','odtworzone z kwoty netto')}${tr('Składki społeczne',zl(-b.soc))}${tr('Składka zdrowotna',zl(-b.zdr))}${tr('Zaliczka na podatek (12%)',zl(-b.pit))}${b.ppk?tr('PPK',zl(-b.ppk)):''}${tr('Netto',zl(b.netto),'s')}</table>${ab?`<p class="mut">${ab}</p>`:''}${why}</div>
@@ -314,7 +318,7 @@ function viewP(){
   <h2>Porównanie z Kodeksem pracy</h2><div class="card"><p class="mut" style="margin-top:0">Ile wyszłoby, gdyby te same nadgodziny rozliczono w umowie o pracę, z dodatkami 50% i 100%.</p>
   <table>${tr('Nadgodziny z dodatkiem 50%',hm(p.t.s50))}${tr('Nadgodziny z dodatkiem 100%',hm(p.t.s100))}${tr('Wynagrodzenie za nadgodziny, brutto',zl(p.otG))}${p.noc?tr('Dodatek nocny, brutto',zl(p.noc)):''}${tr('Cała wypłata netto',zl(L.netto),'s')}${tr('Różnica względem ustaleń',(L.netto>=p.razem?'+':'−')+zl(Math.abs(L.netto-p.razem)))}${tr('Nadgodziny od początku roku',hm(yo),'','limit z Kodeksu: 150 godz., regulamin lub umowa może ustalić inny')}</table></div>
   <p class="mut">Wyliczenie orientacyjne. Nie zastępuje listy płac.</p>`;
-  const P=(i,k)=>$(i).onchange=ev=>{const t=ev.target.value.replace(/\s/g,'').replace(',','.');const o=db.paid[mk()]=db.paid[mk()]||{};if(t===''||isNaN(+t))delete o[k];else o[k]=+t;save();const s=scrollY;viewP();scrollTo(0,s)};P('#pu','u');P('#pz','z');$('#pi').onchange=ev=>{const n=+ev.target.value.replace(/\s/g,'').replace(',','.');if(!(n>=0)){toast('Wpisz kwotę');return}if(n)db.inny[y]=n;else delete db.inny[y];save();const q=scrollY;viewP();scrollTo(0,q)};
+  const P=(i,k)=>$(i).onchange=ev=>{const t=ev.target.value.replace(/\s/g,'').replace(',','.');const o=db.paid[mk()]=db.paid[mk()]||{};if(t===''||isNaN(+t))delete o[k];else o[k]=+t;save();const s=scrollY;viewP();scrollTo(0,s)};P('#pu','u');P('#pz','z');P('#pd','d');$('#pi').onchange=ev=>{const n=+ev.target.value.replace(/\s/g,'').replace(',','.');if(!(n>=0)){toast('Wpisz kwotę');return}if(n)db.inny[y]=n;else delete db.inny[y];save();const q=scrollY;viewP();scrollTo(0,q)};
 }
 
 function viewI(){
@@ -336,13 +340,13 @@ function viewU(){
   ${F('mW','Mnożnik w dni robocze','1,5 oznacza stawkę i dodatek 50%. Wpisz 1, jeśli dostajesz zwykłą stawkę.')}${F('mS','Mnożnik w soboty')}${F('mN','Mnożnik w niedziele i święta')}
   ${S('zus','Składki od zlecenia',[['zdr','tylko zdrowotna'],['pelne','społeczne i zdrowotna']],'Przy etacie z co najmniej płacą minimalną zwykle tylko zdrowotna. Sprawdzisz to na rachunku albo w eZUS.')}</div>
   <h2>Liczenie czasu</h2><div class="card">${F('plan','Planowy początek pracy','Wcześniejsze odbicie (do 60 minut) nie zrobi nadgodzin. Zostaw puste, jeśli liczy się każda minuta.','type="time"')}
-  ${S('zaokr','Nadgodziny zaokrąglaj w dół do',[[0,'bez zaokrąglania'],[5,'5 minut'],[15,'15 minut'],[30,'30 minut'],[60,'pełnej godziny']])}${F('przerwa','Przerwa niewliczana do czasu pracy (minuty)','Ustawowa przerwa 15 minut jest płatna, więc zwykle 0.','inputmode="numeric"')}
+  ${S('zaokr','Zaokrąglanie nadgodzin w każdym dniu',[['n30','do najbliższej pół godziny'],[0,'co do minuty'],[15,'w dół do 15 minut'],[30,'w dół do 30 minut'],[60,'w dół do pełnej godziny']],'Do najbliższej pół godziny: poniżej 15 minut w dół, od 15 minut w górę.')}${F('przerwa','Przerwa niewliczana do czasu pracy (minuty)','Ustawowa przerwa 15 minut jest płatna, więc zwykle 0.','inputmode="numeric"')}
   ${F('nocOd','Początek ośmiu godzin nocnych','Z regulaminu pracy, między 21:00 a 23:00.','type="time"')}</div>
   <h2>Podatki i urlop</h2><div class="card">${S('kup','Koszty uzyskania przychodu',[[250,'250 zł (praca w miejscu zamieszkania)'],[300,'300 zł (dojazd z innej miejscowości)']])}
   <label class="c"><input type="checkbox" data-k="pit2" ${s.pit2?'checked':''}><span>PIT-2 złożony u pracodawcy (300 zł miesięcznie mniej podatku)</span></label>${F('ppkE','PPK: Twoja wpłata (%)','0, jeśli nie uczestniczysz. Standardowo 2.')}${F('ppkF','PPK: wpłata pracodawcy (%)','Standardowo 1,5.')}${F('urlop','Urlop w roku (dni)',`Wykorzystane lub zaplanowane w ${y}: ${us}. Zostaje ${(+s.urlop||0)-us} (bez zaległego).`,'inputmode="numeric"')}</div>
   <p class="mut">Dane są zapisane tylko w tym telefonie. Aplikacja nigdzie ich nie wysyła.</p>`;
   const re=()=>{save();const q=scrollY;viewU();scrollTo(0,q)};
-  $$('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k;if(i.type==='checkbox')s[k]=i.checked;else if(['plan','nocOd','dzielnik','zus'].includes(k))s[k]=i.value||C.DEF[k];else{const n=+i.value.replace(',','.');if(isNaN(n)||n<0){toast('Wpisz liczbę');i.value=x(s[k]);return}s[k]=n}re()});
+  $$('[data-k]').forEach(i=>i.onchange=()=>{const k=i.dataset.k;if(i.type==='checkbox')s[k]=i.checked;else if(['plan','nocOd','dzielnik','zus','zaokr'].includes(k))s[k]=i.value||C.DEF[k];else{const n=+i.value.replace(',','.');if(isNaN(n)||n<0){toast('Wpisz liczbę');i.value=x(s[k]);return}s[k]=n}re()});
   $$('[data-p]').forEach(i=>i.onchange=()=>{if(i.value){s.pensje[+i.dataset.p].od=i.value;save()}});
   $$('[data-n]').forEach(i=>i.onchange=()=>{const n=+i.value.replace(/\s/g,'').replace(',','.');if(!(n>=0)){toast('Wpisz kwotę');return}s.pensje[+i.dataset.n].netto=n;save()});
   $$('[data-r]').forEach(b=>b.onclick=()=>{s.pensje.splice(+b.dataset.r,1);re()});$('#ap').onclick=()=>{s.pensje.push({od:s.pensje.length?mk():y+'-01',netto:''});re();const a=$$('[data-n]');a[a.length-1].focus()};
