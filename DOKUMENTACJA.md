@@ -46,7 +46,7 @@ Zmiana kodu: popraw pliki w `zrodla`, potem `node zrodla/test.js` i `python3 zro
 - Dzień: `"RRRR-MM-DD": {"in":[["06:30","15:10"]]}`, opcjonalnie `h` (sama liczba godzin), `abs` (nieobecność), `off` (odebrany dzień wolny), `note`.
 - Plik z samymi dniami: `{"typ":"dni","days":{…},"pensje":[…]}`. Dopisuje dni bez kasowania reszty.
 
-Skrypt przyjmuje tylko żądania z poprawnym kluczem. Gdy dane na Dysku i w telefonie się rozejdą, aplikacja pyta, które zostawić, a zastąpiona wersja zostaje w folderze.
+Skrypt przyjmuje tylko żądania z poprawnym kluczem. Gdy dane na Dysku i w telefonie naprawdę się różnią, aplikacja pyta, które zostawić (identyczną treść i własne wcześniejsze zapisy rozpoznaje sama), a zastąpiona wersja zostaje w folderze.
 
 ## 4. Odtwarzanie
 
