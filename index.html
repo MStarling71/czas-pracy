@@ -337,7 +337,7 @@ const nDays=o=>Object.keys(o.days).length;
 let syT,syBusy=false,skrypt='';
 const touch=()=>{if(!sy.url)return;sy.dirty=(sy.dirty||0)+1;saveSy();clearTimeout(syT);syT=setTimeout(()=>push(),2500)};
 async function call(op,o={},c=sy){
-  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),60000);
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),240000);
   try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({k:c.key,op,...o}),redirect:'follow',credentials:'omit',signal:ac.signal});return JSON.parse(await r.text())}
   catch(e){return{ok:false,err:navigator.onLine===false?'offline':'siec'}}finally{clearTimeout(t)}}
 const errTxt=r=>({offline:'Brak internetu. Zapis nastąpi po odzyskaniu połączenia.',siec:'Nie udało się połączyć ze skryptem. Sprawdź internet, adres i to, czy przy wdrożeniu wybrano dostęp „Każdy”.',klucz:'Kod połączenia ma zły klucz. Skopiuj cały kod jeszcze raz.',brak:'Na Dysku nie ma jeszcze kopii.'})[r.err]||'Skrypt zgłosił błąd: '+(r.opis||r.err);
@@ -397,19 +397,28 @@ function sheets(){
     const f=q=>q.net0>0;add(['Razem',sum(q=>q.t.worked)/1440,sum(q=>q.t.nom)/24,sum(q=>q.ot)/1440,sum(ur),C.r2(sum(q=>f(q)?q.uop:0)),C.r2(sum(q=>q.otNet)),C.r2(sum(q=>f(q)?q.razem:0)),sum(q=>q.dop)],['rt','rh','rh','rh','rn','rz','rz','rz','rz']);
     out.push({nazwa:'Rok '+yy,kolor:g,szer:[120,120,100,110,95,130,130,135,150],w,s,style:T,scal:[[1,1,1,N],[2,1,1,N]],mroz:3,linie:[[4,1,R.length,N]],zawin:[[3,1,1,N]],wys:[[1,42],[2,24],[3,34]],wykres:{zakresy:[[3,1,R.length+1,1],[3,7,R.length+1,1]],tytul:'Kwota za nadgodziny w kolejnych miesiącach (zł netto)',kolory:['#d4570f'],szer:900,wys:300,poz:[R.length+6,1]}},...mies)});
   return out}
-async function push(force,pelny){
+/* porównanie treści niezależne od kolejności pól; data ostatniej kopii ręcznej się nie liczy */
+const canon=v=>Array.isArray(v)?v.map(canon):v&&typeof v==='object'?Object.keys(v).sort().reduce((o,k)=>{o[k]=canon(v[k]);return o},{}):v;
+const odcisk=o=>{const c=clean(o),t=JSON.stringify(canon({days:c.days,st:c.st,paid:c.paid,inny:c.inny}));let a=5381,b=52711;for(let i=0;i<t.length;i++){const x=t.charCodeAt(i);a=(a*33^x)>>>0;b=(b*31+x)>>>0}return t.length+'-'+a+'-'+b};
+/* konflikt pozorny: na Dysku jest to samo co w telefonie albo to, co ten telefon sam wysłał */
+async function pozorny(){const r=await call('pull');if(!r.ok)return false;let h;try{const o=JSON.parse(r.data);if(!o.days||!o.st)return false;h=odcisk(o)}catch(e){return false}
+  if(h!==odcisk(db)&&!(sy.sent||[]).includes(h))return false;took(r);sy.konf=null;sy.dirty=sy.dirty||1;saveSy();return true}
+async function push(force,pelny,raz){
   if(!sy.url||syBusy||(sy.konf&&!force))return;if(!nDays(db)&&!force)return;
-  syBusy=true;const mark=sy.dirty||0,r=await call('push',{base:sy.rev||'',force:!!force,n:nDays(db),data:JSON.stringify(db),...(sy.wer>=2?{arkusz:sheets(),pelny:!!pelny}:{tab:tables()})});syBusy=false;if(!sy.url)return;
+  syBusy=true;const mark=sy.dirty||0;sy.sent=[odcisk(db),...(sy.sent||[])].filter((x,i,a)=>a.indexOf(x)===i).slice(0,5);saveSy();const r=await call('push',{base:sy.rev||'',force:!!force,n:nDays(db),data:JSON.stringify(db),...(sy.wer>=2?{arkusz:sheets(),pelny:!!pelny}:{tab:tables()})});syBusy=false;if(!sy.url)return;
   if(r.ok){const st1=(sy.wer||1)<2&&r.wer>=2;took(r);if(st1)sy.dirty=(sy.dirty||0)+1;sy.konf=null;sy.last=Date.now();if((sy.dirty||0)===mark)sy.dirty=0;else{clearTimeout(syT);syT=setTimeout(()=>push(),1500)}}
+  else if(r.err==='konflikt'&&!raz&&await pozorny())return push(false,pelny,true);
   else if(r.err==='konflikt')sy.konf={kiedy:r.kiedy,n:r.n};else sy.err=errTxt(r);
   saveSy();redraw();return r}
 function useCloud(r){let o;try{o=JSON.parse(r.data);if(!o.days||!o.st)throw 0}catch(e){toast('Kopia na Dysku jest uszkodzona. Wybierz starszą.');return false}
   db=clean(o);fr=null;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){toast('Nie udało się zapisać danych w telefonie');return false}return true}
 async function pull(id){const r=await call('pull',id?{id}:{});if(!r.ok){toast(errTxt(r));return}if(!useCloud(r))return;took(r);sy.konf=null;sy.last=Date.now();sy.dirty=0;saveSy();if(id)touch();render();toast('Przywrócono dni: '+nDays(db))}
 async function auto(){
-  if(!sy.url||sy.konf||syBusy||navigator.onLine===false)return;
+  if(!sy.url||syBusy||navigator.onLine===false)return;
+  if(sy.konf){syBusy=true;const ok=await pozorny();syBusy=false;if(!ok)return;redraw();return push(false,true,true)}
   if(sy.dirty)return push();
   const r=await call('info');if(!r.ok){sy.err=errTxt(r);saveSy();redraw();return}
+  if(syBusy)return;
   if(r.rev&&r.rev!==sy.rev){if(sy.dirty){sy.konf={kiedy:r.kiedy,n:r.n};saveSy();redraw()}else if(!$('#dlg').open&&(!fr||(fr.length===1&&fr[0].auto)))await pull();return}
   const nw=(sy.wer||1)<2&&r.wer>=2;took(r);saveSy();if(nw||!sy.last||new Date(sy.last).toDateString()!==new Date().toDateString())await push()}
 async function connect(code){
@@ -444,7 +453,10 @@ function syncBind(){
   on('#lz',async()=>{const f=$('#lf').value.trim(),a=$('#la').value.trim();if(!f&&!a){toast('Wklej link do folderu lub arkusza');return}$('#lz').textContent='Sprawdzam…';const r=await call('miejsca',{folder:f,arkusz:a});if(!r.ok){$('#lz').textContent='Zmień miejsce';toast(errTxt(r));return}const rv=sy.rev;took(r);sy.rev=rv;sy.dirty=(sy.dirty||0)+1;saveSy();await push();render();toast(sy.err||'Zmieniono miejsce zapisu')});
   on('#lp',async()=>{$('#lp').textContent='Szukam…';const r=await call('lista');if(!r.ok){toast(errTxt(r));render();return}$('#ls').innerHTML=r.kopie.length?r.kopie.map(k=>`<button class="btn w" style="margin-bottom:6px" data-kp="${esc(k.id)}">${esc(k.nazwa.replace(/^kopia-|\.json$/g,'').replace('-przed-zmiana',' (przed zmianą)'))}</button>`).join(''):'<p>Brak kopii.</p>';$$('[data-kp]').forEach(b=>b.onclick=()=>{if(confirm('Zastąpić obecne dane kopią '+b.textContent+'?'))pull(b.dataset.kp)})});
   on('#od',()=>{if(confirm('Odłączyć ten telefon od kopii na Dysku?')){sy={};saveSy();render()}})}
-addEventListener('online',()=>auto());document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sy.dirty){clearTimeout(syT);push()}}else auto()});
+/* kilka otwartych kart: każda pracuje na aktualnym zapisie z telefonu */
+function odswiez(){let z=false;try{const a=JSON.parse(localStorage.getItem(KEY));if(a&&a.days&&JSON.stringify(a)!==JSON.stringify(db)){db=clean(a);z=true}const b=JSON.parse(localStorage.getItem(SK));if(b)sy=b}catch(e){}return z}
+addEventListener('storage',e=>{if((e.key===KEY||e.key===SK)&&odswiez())redraw()});
+addEventListener('online',()=>auto());document.addEventListener('visibilitychange',()=>{if(document.hidden){if(sy.dirty){clearTimeout(syT);push()}}else{if(odswiez())redraw();auto()}});
 
 function dl(n,t,ty){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:ty}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)}
 
